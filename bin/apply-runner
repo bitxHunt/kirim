@@ -1,0 +1,6 @@
+#!/bin/sh
+# Launcher for the apply-runner CLI. install.sh links this into ~/.local/bin.
+# Runs the TypeScript source directly, so changes apply without a rebuild.
+set -eu
+repo=$(dirname "$(dirname "$(readlink -f "$0")")")
+exec "$repo/node_modules/.bin/tsx" "$repo/src/main.ts" "$@"
