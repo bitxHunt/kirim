@@ -1,0 +1,61 @@
+/**
+ * Parses the header of an `Application.md` file: `key: value` lines at the
+ * top, ending at the first blank line. Everything after it is free notes.
+ *
+ *   company: Example Pte Ltd
+ *   role: Software Engineer Intern
+ *   apply: portal https://example.wd3.myworkdayjobs.com/...
+ *   deadline: Rolling
+ */
+
+export interface ApplyTarget {
+  /** How to apply, e.g. `portal`, `internsg-form`, `email`. */
+  readonly method: string;
+  /** The apply link, when the line has one. */
+  readonly url?: URL;
+}
+
+export interface ApplicationHeader {
+  readonly company?: string;
+  readonly role?: string;
+  readonly deadline?: string;
+  readonly apply?: ApplyTarget;
+}
+
+const HEADER_LINE = /^([a-z][a-z_-]*):\s*(.*)$/i;
+
+export function parseApplyLine(value: string): ApplyTarget | undefined {
+  const [method, ...rest] = value.trim().split(/\s+/);
+  if (!method) return undefined;
+  const link = rest.find((part) => /^https?:\/\//i.test(part));
+  if (!link) return { method };
+  try {
+    return { method, url: new URL(link) };
+  } catch {
+    return { method };
+  }
+}
+
+export function parseApplicationHeader(markdown: string): ApplicationHeader {
+  const fields = new Map<string, string>();
+  for (const line of markdown.split(/\r?\n/)) {
+    if (line.trim() === "") break;
+    const [, rawKey, value] = HEADER_LINE.exec(line) ?? [];
+    if (rawKey === undefined || value === undefined) continue;
+    const key = rawKey.toLowerCase();
+    // First value wins: later duplicates are usually notes, not data.
+    if (!fields.has(key)) fields.set(key, value.trim());
+  }
+  const apply = fields.get("apply");
+  return {
+    ...optional("company", fields.get("company")),
+    ...optional("role", fields.get("role")),
+    ...optional("deadline", fields.get("deadline")),
+    ...optional("apply", apply === undefined ? undefined : parseApplyLine(apply)),
+  };
+}
+
+/** Builds `{ key: value }` only when the value exists (exactOptionalPropertyTypes). */
+function optional<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {
+  return value === undefined || value === "" ? {} : ({ [key]: value } as { [P in K]: V });
+}
