@@ -1,5 +1,6 @@
 import type { Page } from "playwright";
 import type { Profile } from "../config/profile.js";
+import type { ApplicationPlan } from "../plan/plan.js";
 import type { FillReport } from "../fill/report.js";
 import type { QueueEntry } from "../queue/queue.js";
 
@@ -26,8 +27,8 @@ export interface FillContext {
   readonly page: Page;
   readonly profile: Profile;
   readonly entry: QueueEntry;
-  /** `profile.extraDocuments` that passed the upload safety checks. */
-  readonly extraDocuments: readonly string[];
+  /** What to send, from settings plus the job's own files (see `buildPlan`). */
+  readonly plan: ApplicationPlan;
 }
 
 export interface Recipe {

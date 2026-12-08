@@ -8,6 +8,7 @@ import type { QueueEntry } from "../src/queue/queue.js";
 import { recipeFor } from "../src/recipes/registry.js";
 import { workdayRecipe } from "../src/recipes/workday/recipe.js";
 import { fixture, useBrowser } from "./helpers/browser.js";
+import { planFor } from "./helpers/plan.js";
 
 const browser = useBrowser();
 
@@ -54,7 +55,7 @@ beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "apply-runner-"));
   const cv = join(dir, "Alex Tan - CV.pdf");
   await writeFile(cv, "%PDF-1.7");
-  entry = { name: "Acme - Intern", dir, documents: { cv } };
+  entry = { name: "Acme - Intern", dir, documents: { cv, extra: [] } };
 });
 afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
@@ -77,7 +78,7 @@ async function run(step: string) {
     page,
     profile,
     entry,
-    extraDocuments: [],
+    plan: planFor({ cv: entry.documents.cv }),
   });
   return { page, detected, report };
 }
@@ -135,7 +136,7 @@ describe("workday recipe", () => {
       page,
       profile,
       entry,
-      extraDocuments: [],
+      plan: planFor({ cv: entry.documents.cv }),
     });
     expect(await page.locator("h4").count()).toBe(4);
     expect(again.count("filled")).toBeLessThanOrEqual(6); // only date segments are retyped

@@ -85,7 +85,7 @@ export const workdayRecipe: Recipe = {
     return undefined;
   },
 
-  async runStep(step: Step, { page, profile, entry }: FillContext): Promise<FillReport> {
+  async runStep(step: Step, { page, profile, plan }: FillContext): Promise<FillReport> {
     const report = new FillReport(step.title);
     const fill = new Filler(page, report);
     if (step.kind === "start") {
@@ -95,7 +95,8 @@ export const workdayRecipe: Recipe = {
     // Wait for the form to render before looking for fields.
     await waitForAny([page.locator('[data-automation-id^="formField-"]')], SETTLE_TIMEOUT_MS);
     if (/my information/i.test(step.title)) await fillMyInformation(fill, profile);
-    else if (/my experience/i.test(step.title)) await fillMyExperience(fill, profile, entry);
+    else if (/my experience/i.test(step.title))
+      await fillMyExperience(fill, profile, plan.cv.use ? plan.cv.value : undefined);
     return report;
   },
 };

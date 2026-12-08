@@ -55,11 +55,6 @@ export const profileSchema = z
         })
         .default({}),
     }),
-    /**
-     * PDFs sent with every application where the portal has a box for extra
-     * documents (e.g. testimonials). Paths may start with `~`.
-     */
-    extraDocuments: z.array(text).max(5).default([]),
     experience: z.array(experienceSchema).default([]),
     education: z.array(educationSchema).default([]),
     answers: z
@@ -99,7 +94,6 @@ export function parseProfile(raw: string, source: string): Profile {
   return {
     ...result.data,
     queueDir: resolve(expandHome(result.data.queueDir)),
-    extraDocuments: result.data.extraDocuments.map((path) => resolve(expandHome(path))),
   };
 }
 

@@ -6,6 +6,7 @@ import type { Step } from "../src/recipes/types.js";
 import { workdayRecipe } from "../src/recipes/workday/recipe.js";
 import { Assistant } from "../src/runner/assistant.js";
 import { fixture } from "./helpers/browser.js";
+import { planFor } from "./helpers/plan.js";
 
 const profile = parseProfile(
   JSON.stringify({
@@ -19,7 +20,7 @@ const profile = parseProfile(
   }),
   "test",
 );
-const entry = { name: "Acme - Intern", dir: "/tmp/q/acme", documents: {} };
+const entry = { name: "Acme - Intern", dir: "/tmp/q/acme", documents: { extra: [] } };
 
 async function servedPage(context: BrowserContext, url: string, step: string) {
   const script = await fixture("workday.js");
@@ -41,7 +42,7 @@ function track(context: BrowserContext) {
   const assistant = new Assistant(
     context,
     workdayRecipe,
-    { profile, entry, extraDocuments: [] },
+    { profile, entry, plan: planFor({}) },
     {
       onStep: (s) => steps.push(s),
       onReport: (_, r) => reports.push(r),

@@ -2,7 +2,6 @@ import type { Locator } from "playwright";
 import type { Education, Experience, Profile } from "../../config/profile.js";
 import type { Filler } from "../../fill/filler.js";
 import { firstVisible } from "../../fill/locate.js";
-import type { QueueEntry } from "../../queue/queue.js";
 import {
   checkbox,
   dropdown,
@@ -21,7 +20,7 @@ type FillEntry<T> = (fill: Filler, scope: Locator, item: T, name: string) => Pro
 export async function fillMyExperience(
   fill: Filler,
   profile: Profile,
-  entry: QueueEntry,
+  cv: string | undefined,
 ): Promise<void> {
   const { links } = profile.applicant;
   await fillSection(fill, { title: "Work Experience" }, profile.experience, fillWork);
@@ -40,7 +39,7 @@ export async function fillMyExperience(
     }),
     links.linkedin,
   );
-  await fill.upload("CV", workday.fileInput(fill.page), entry.documents.cv);
+  await fill.upload("CV", workday.fileInput(fill.page), cv);
 }
 
 /**

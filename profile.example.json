@@ -12,7 +12,6 @@
       "website": "https://example.com"
     }
   },
-  "extraDocuments": ["~/Documents/Testimonial.pdf"],
   "experience": [
     {
       "title": "Software Engineer Intern",

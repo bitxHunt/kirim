@@ -3,6 +3,7 @@ import type { Page } from "playwright";
 import { Filler } from "../../fill/filler.js";
 import { type Candidates, firstVisible, waitForAny } from "../../fill/locate.js";
 import { FillReport } from "../../fill/report.js";
+import type { Planned } from "../../plan/plan.js";
 import type { FillContext, Recipe, Step } from "../types.js";
 import { documentField, talentConnect } from "./selectors.js";
 
@@ -37,7 +38,7 @@ export const talentConnectRecipe: Recipe = {
     return undefined;
   },
 
-  async runStep(step: Step, { page, entry, extraDocuments }: FillContext): Promise<FillReport> {
+  async runStep(step: Step, { page, plan }: FillContext): Promise<FillReport> {
     const report = new FillReport(step.title);
     const fill = new Filler(page, report);
     if (step.kind === "start") {
@@ -52,17 +53,21 @@ export const talentConnectRecipe: Recipe = {
 
     await waitForAny(talentConnect.form(page), FORM_TIMEOUT_MS);
     await fill.checkbox("Resume type: upload", talentConnect.resumeTypeUpload(page), true);
-    await uploadDocument(fill, "CV", "upload-resume", entry.documents.cv);
-    await uploadDocument(fill, "Cover letter", "upload-cover-letter", entry.documents.coverLetter);
-    for (const path of extraDocuments) await uploadSupportingDocument(fill, path);
+    await uploadDocument(fill, "CV", "upload-resume", plan.cv);
+    await uploadDocument(fill, "Cover letter", "upload-cover-letter", plan.coverLetter);
+    for (const path of plan.supportingDocuments) await uploadSupportingDocument(fill, path);
 
-    const motivation = await firstVisible(talentConnect.motivation(page));
-    if (motivation && !(await motivation.inputValue())) {
-      report.add(
-        "Motivation (required)",
-        "manual",
-        "write it yourself, or paste from the cover letter",
-      );
+    if (plan.motivation.use) {
+      await fill.text("Motivation", talentConnect.motivation(page), plan.motivation.value);
+    } else {
+      const box = await firstVisible(talentConnect.motivation(page));
+      if (box && !(await box.inputValue())) {
+        report.add(
+          "Motivation (required)",
+          "manual",
+          `${plan.motivation.reason}: write it yourself`,
+        );
+      }
     }
     const declaration = await firstVisible(talentConnect.declaration(page));
     if (declaration && !(await declaration.isChecked())) {
@@ -124,13 +129,14 @@ async function uploadDocument(
   fill: Filler,
   field: string,
   id: "upload-resume" | "upload-cover-letter",
-  path: string | undefined,
+  planned: Planned<string>,
 ): Promise<void> {
   const { page, report } = fill;
-  if (!path) {
-    report.add(field, "skipped", "no file in queue folder");
+  if (!planned.use) {
+    report.add(field, "skipped", planned.reason);
     return;
   }
+  const path = planned.value;
   const target = documentField(page, id);
   if (!(await target.input.isVisible())) {
     report.add(field, "skipped", "not on this form");
