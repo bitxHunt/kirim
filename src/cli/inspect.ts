@@ -1,10 +1,9 @@
-import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
 import { openBrowser } from "../browser/session.js";
 import { appPaths } from "../config/paths.js";
-import { snapshotPage } from "../inspect/snapshot.js";
+import { saveSnapshot } from "../inspect/store.js";
 import { listenForKeys } from "./keys.js";
 
 /**
@@ -22,7 +21,6 @@ export async function runInspect(startUrl: string | undefined): Promise<void> {
   }
   const paths = appPaths();
   const dir = join(paths.dataDir, "snapshots");
-  await mkdir(dir, { recursive: true, mode: 0o700 });
 
   const spin = p.spinner();
   spin.start("Opening the browser");
@@ -52,13 +50,9 @@ export async function runInspect(startUrl: string | undefined): Promise<void> {
         .filter((pg) => !pg.isClosed())
         .at(-1);
       if (!active) return;
-      const snapshot = await snapshotPage(active);
-      const file = join(dir, `${new URL(active.url()).hostname}-${Date.now()}.json`);
-      await writeFile(file, JSON.stringify(snapshot, null, 2), { mode: 0o600 });
-      await chmod(file, 0o600);
+      const saved = await saveSnapshot(active, dir);
       count++;
-      const fields = snapshot.frames.reduce((n, f) => n + f.controls.length, 0);
-      p.log.success(`Saved ${fields} fields from "${snapshot.title}"\n${pc.dim(file)}`);
+      p.log.success(`Saved ${saved.fields} fields from "${saved.title}"\n${pc.dim(saved.file)}`);
     };
     const stopKeys = listenForKeys({
       quit: () => void browser.close(),

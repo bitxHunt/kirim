@@ -20,12 +20,13 @@ export function entryHint(entry: QueueEntry, portal: string): string {
   return parts.join(" · ");
 }
 
-export function documentsSummary(entry: QueueEntry): string {
+export function documentsSummary(entry: QueueEntry, extras: readonly string[]): string {
   const line = (label: string, path: string | undefined, note: string) =>
     path ? `${tick} ${label}  ${pc.dim(basename(path))}` : `${warn} ${label}  ${pc.dim(note)}`;
   return [
     line("CV", entry.documents.cv, "none found: upload one yourself"),
     line("Cover letter", entry.documents.coverLetter, "none (fine if the portal does not ask)"),
+    ...extras.map((path) => line("Extra", path, "")),
   ].join("\n");
 }
 
@@ -63,7 +64,9 @@ export function fieldsTable(fields: readonly FieldInfo[]): string {
 }
 
 export const KEY_HELP = [
-  `${pc.bold("f")} fill this page again`,
-  `${pc.bold("d")} list fields on this page`,
+  `${pc.bold("f")} fill again`,
+  `${pc.bold("v")} view CV + cover letter`,
+  `${pc.bold("s")} save page structure`,
+  `${pc.bold("d")} list fields`,
   `${pc.bold("q")} quit`,
 ].join(pc.dim("   "));

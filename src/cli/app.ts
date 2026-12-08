@@ -1,14 +1,17 @@
+import { basename, join } from "node:path";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
 import type { BrowserContext } from "playwright";
 import { openBrowser } from "../browser/session.js";
 import { appPaths } from "../config/paths.js";
 import { type Profile, loadProfile } from "../config/profile.js";
-import { type QueueEntry, readQueue } from "../queue/queue.js";
+import { type QueueEntry, readQueue, uploadablePdf } from "../queue/queue.js";
+import { saveSnapshot } from "../inspect/store.js";
 import { recipeFor } from "../recipes/registry.js";
 import type { Recipe, Step } from "../recipes/types.js";
 import { Assistant } from "../runner/assistant.js";
 import { listenForKeys } from "./keys.js";
+import { openWithDefaultApp } from "./open-file.js";
 import {
   KEY_HELP,
   documentsSummary,
@@ -42,7 +45,8 @@ export async function runApp(): Promise<void> {
   const runnable = await pickApplication(profile.queueDir);
   if (!runnable) return;
 
-  p.note(documentsSummary(runnable.entry), "Documents");
+  const extraDocuments = await checkExtraDocuments(profile.extraDocuments);
+  p.note(documentsSummary(runnable.entry, extraDocuments), "Documents");
   const go = await p.confirm({ message: `Open the ${runnable.recipe.name} page in the browser?` });
   if (p.isCancel(go) || !go) {
     p.outro("Nothing opened.");
@@ -56,7 +60,11 @@ export async function runApp(): Promise<void> {
   await page.goto(runnable.url.href, { waitUntil: "domcontentloaded" });
   spin.stop("Browser open");
 
-  await assist(browser, runnable, profile);
+  await assist(browser, runnable, {
+    profile,
+    extraDocuments,
+    snapshotDir: join(paths.dataDir, "snapshots"),
+  });
   p.outro(
     `If you submitted it, run ${pc.cyan("/apply sync")} in Claude Code to file it in the tracker.`,
   );
@@ -92,11 +100,28 @@ async function pickApplication(queueDir: string): Promise<Runnable | undefined> 
   return choice;
 }
 
+/** Keeps only extra documents that are safe to upload, warning about the rest. */
+async function checkExtraDocuments(paths: readonly string[]): Promise<string[]> {
+  const checked = await Promise.all(
+    paths.map(async (path) => ({ path, ok: await uploadablePdf(path) })),
+  );
+  for (const { path, ok } of checked) {
+    if (!ok) p.log.warn(`Skipping extra document ${path}: not a regular PDF under 10 MB.`);
+  }
+  return checked.flatMap(({ ok }) => (ok ? [ok] : []));
+}
+
+interface AssistOptions {
+  readonly profile: Profile;
+  readonly extraDocuments: readonly string[];
+  readonly snapshotDir: string;
+}
+
 /** Fills pages as the user moves through them, until they quit or close the browser. */
 async function assist(
   browser: BrowserContext,
   { entry, recipe }: Runnable,
-  profile: Profile,
+  { profile, extraDocuments, snapshotDir }: AssistOptions,
 ): Promise<void> {
   p.log.message(
     [
@@ -110,7 +135,7 @@ async function assist(
   const assistant = new Assistant(
     browser,
     recipe,
-    { profile, entry },
+    { profile, entry, extraDocuments },
     {
       onStep: (step) => {
         if (step.kind === "fill" || step.kind === "start") return;
@@ -129,6 +154,25 @@ async function assist(
     },
   );
 
+  const viewDocuments = () => {
+    const files = [entry.documents.cv, entry.documents.coverLetter].filter(
+      (f): f is string => f !== undefined,
+    );
+    if (!files.length) {
+      p.log.warn("This application has no CV or cover letter PDF.");
+      return;
+    }
+    files.forEach(openWithDefaultApp);
+    p.log.info(`Opened ${files.map((f) => basename(f)).join(" and ")}`);
+  };
+
+  const saveStructure = async () => {
+    const page = assistant.currentPage() ?? browser.pages().at(-1);
+    if (!page) return;
+    const saved = await saveSnapshot(page, snapshotDir);
+    p.log.success(`Saved ${saved.fields} fields from "${saved.title}"\n${pc.dim(saved.file)}`);
+  };
+
   await new Promise<void>((resolve) => {
     const finish = () => {
       assistant.stop();
@@ -138,6 +182,11 @@ async function assist(
     const stopKeys = listenForKeys({
       quit: () => void browser.close(),
       f: () => void assistant.refill(),
+      v: viewDocuments,
+      s: () =>
+        void saveStructure().catch((e: unknown) => {
+          p.log.error(`Could not save: ${e instanceof Error ? e.message : String(e)}`);
+        }),
       d: () =>
         void assistant.describeFields().then((fields) => {
           p.note(fieldsTable(fields), "Fields on this page");

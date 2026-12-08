@@ -54,7 +54,7 @@ export class Assistant {
 
   /** Fills the current page again, even if it was filled before. */
   async refill(): Promise<void> {
-    const page = this.#page();
+    const page = this.currentPage();
     if (!page) {
       this.events.onError("No Workday page is open.");
       return;
@@ -69,7 +69,7 @@ export class Assistant {
 
   /** Lists the form fields on the current page (labels only, never values). */
   async describeFields(): Promise<FieldInfo[]> {
-    const page = this.#page();
+    const page = this.currentPage();
     if (!page) return [];
     return page.locator('[data-automation-id^="formField-"]').evaluateAll((nodes) =>
       nodes.map((node) => {
@@ -87,7 +87,7 @@ export class Assistant {
   }
 
   /** The newest open tab the recipe handles. */
-  #page(): Page | undefined {
+  currentPage(): Page | undefined {
     return this.browser
       .pages()
       .filter((page) => !page.isClosed() && this.#accepts(page.url()))
@@ -104,7 +104,7 @@ export class Assistant {
 
   async #tick(): Promise<void> {
     if (this.#busy) return;
-    const page = this.#page();
+    const page = this.currentPage();
     if (!page) return;
     const step = await this.recipe.detectStep(page).catch(() => undefined);
     if (!step || step.key === this.#current?.key) return;

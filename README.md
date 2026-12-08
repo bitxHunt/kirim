@@ -20,7 +20,7 @@ Supported portals:
 | TalentConnect page | Filled |
 |---|---|
 | Job page | Easy Apply. Jobs the applicant's internship programme has not approved are flagged "Not eligible" |
-| Application form | Upload Your Resume, then the CV and cover letter through each "Upload New" box. Motivation and the declaration tick stay with the applicant |
+| Application form | Upload Your Resume, then the CV and cover letter through each "Upload New" popup (pressing the popup's Save when it has one), then each `extraDocuments` file through "Upload Document". Motivation and the declaration tick stay with the applicant |
 
 After each page, the terminal lists what was filled, what failed and what needs a manual answer. Field values are never printed.
 
@@ -45,7 +45,7 @@ cp profile.example.json ~/.config/apply-runner/profile.json
 chmod 600 ~/.config/apply-runner/profile.json
 ```
 
-Then edit the profile. Dates use `YYYY-MM`, and `"to": "present"` ticks "I currently work here".
+Then edit the profile. `extraDocuments` lists PDFs sent with every application where the portal has a box for them (for example a testimonial). Dates use `YYYY-MM`, and `"to": "present"` ticks "I currently work here".
 
 ### Queue layout
 
@@ -77,7 +77,7 @@ pnpm start
 1. Pick an application from the list (only ones on a supported portal are shown).
 2. The browser opens on the job. Sign in when asked. Logins are kept for next time.
 3. Each page fills as it opens. Check it, then press Save and Continue in the browser.
-4. Keys in the terminal: `f` fills the page again, `d` lists the form fields on the page, `q` quits.
+4. Keys in the terminal: `f` fills the page again, `v` opens the CV and cover letter being sent, `s` saves the page's structure (for fixing a recipe), `d` lists the form fields, `q` quits.
 
 ## Development
 
