@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+  <body>
+    <label for="first">First Name</label>
+    <input id="first" />
+
+    <label><input id="agree" type="checkbox" /> I agree</label>
+
+    <div id="worked" role="radiogroup">
+      <label><input type="radio" name="w" value="true" /> Yes</label>
+      <label><input type="radio" name="w" value="false" /> No</label>
+    </div>
+
+    <button id="device" type="button" aria-haspopup="listbox">Select One</button>
+    <ul id="device-list" role="listbox" hidden>
+      <li role="option">Landline</li>
+      <li role="option">Mobile</li>
+    </ul>
+
+    <div data-automation-id="multiSelectContainer">
+      <input id="source" />
+    </div>
+    <div id="source-results"></div>
+
+    <input id="month" aria-label="Month" />
+    <input id="year" aria-label="Year" />
+
+    <input id="file" type="file" hidden />
+
+    <button id="next" data-automation-id="pageFooterNextButton">Save and Continue</button>
+    <button id="submit">Submit</button>
+
+    <script>
+      const device = document.getElementById("device");
+      const list = document.getElementById("device-list");
+      device.addEventListener("click", () => (list.hidden = false));
+      for (const option of list.children) {
+        option.addEventListener("click", () => {
+          device.textContent = option.textContent;
+          list.hidden = true;
+        });
+      }
+
+      const source = document.getElementById("source");
+      const results = document.getElementById("source-results");
+      source.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        results.innerHTML = "";
+        for (const name of ["LinkedIn", "LinkedIn Ads", "Job Board"]) {
+          if (!name.toLowerCase().includes(source.value.toLowerCase())) continue;
+          const option = document.createElement("div");
+          option.dataset.automationId = "promptOption";
+          option.textContent = name;
+          option.addEventListener("click", () => {
+            const pill = document.createElement("span");
+            pill.textContent = name;
+            source.parentElement.append(pill);
+            source.value = "";
+            results.innerHTML = "";
+          });
+          results.append(option);
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -56,7 +56,9 @@ async function readEntry(queueDir: string, name: string): Promise<QueueEntry | u
 /** Lists every application folder in the queue, sorted by name. */
 export async function readQueue(queueDir: string): Promise<QueueEntry[]> {
   const dirents = await readdir(queueDir, { withFileTypes: true });
-  const names = dirents.filter((d) => d.isDirectory() && !d.name.startsWith(".")).map((d) => d.name);
+  const names = dirents
+    .filter((d) => d.isDirectory() && !d.name.startsWith("."))
+    .map((d) => d.name);
   const entries = await Promise.all(names.map((name) => readEntry(queueDir, name)));
   return entries
     .filter((entry): entry is QueueEntry => entry !== undefined)

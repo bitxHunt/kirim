@@ -62,7 +62,10 @@ describe("readQueue", () => {
   it("refuses symlinks, empty files and path tricks", async () => {
     const outside = join(root, "secret.pdf");
     await writeFile(outside, "%PDF");
-    const dir = await entry("Acme - Intern", { "Application.md": "company: Acme\n", "empty.pdf": "" });
+    const dir = await entry("Acme - Intern", {
+      "Application.md": "company: Acme\n",
+      "empty.pdf": "",
+    });
     await symlink(outside, join(dir, "Linked - CV.pdf"));
 
     expect(await safeDocument(dir, "Linked - CV.pdf")).toBeUndefined();
