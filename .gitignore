@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.log
+
+# Personal data never belongs in the repo
+profile.json
+.env
+.env.*
