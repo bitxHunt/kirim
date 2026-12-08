@@ -1,0 +1,38 @@
+{
+  "queueDir": "~/path/to/Internships/Queue",
+  "applicant": {
+    "firstName": "Alex",
+    "lastName": "Tan",
+    "email": "alex.tan@example.com",
+    "phone": { "number": "91234567", "deviceType": "Mobile" },
+    "address": { "line1": "1 Example Road", "city": "Singapore", "postalCode": "123456" },
+    "links": {
+      "linkedin": "https://linkedin.com/in/example",
+      "github": "https://github.com/example",
+      "website": "https://example.com"
+    }
+  },
+  "experience": [
+    {
+      "title": "Software Engineer Intern",
+      "company": "Example Pte. Ltd.",
+      "location": "Singapore",
+      "from": "2025-09",
+      "to": "present",
+      "description": "- Built an internal dashboard used by 50 staff.\n- Added CI checks that cut failed deploys."
+    }
+  ],
+  "education": [
+    {
+      "school": "Example University",
+      "degree": "Bachelor of Computing",
+      "fieldOfStudy": "Computer Science",
+      "from": "2026-08",
+      "to": "2030-05"
+    }
+  ],
+  "answers": {
+    "howDidYouHear": "LinkedIn",
+    "previouslyWorkedHere": false
+  }
+}
