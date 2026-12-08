@@ -25,11 +25,17 @@ const profile = parseProfile(
 
 let dir: string;
 let entry: QueueEntry;
+let testimonial: string;
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "apply-runner-"));
   const cv = join(dir, "Alex Tan - CV.pdf");
   const coverLetter = join(dir, "Alex Tan - Cover Letter.pdf");
-  await Promise.all([writeFile(cv, "%PDF-1.7"), writeFile(coverLetter, "%PDF-1.7")]);
+  testimonial = join(dir, "Alex Tan - Testimonial.pdf");
+  await Promise.all([
+    writeFile(cv, "%PDF-1.7"),
+    writeFile(coverLetter, "%PDF-1.7"),
+    writeFile(testimonial, "%PDF-1.7"),
+  ]);
   entry = { name: "Acme - Intern", dir, documents: { cv, coverLetter } };
 });
 afterAll(async () => {
@@ -48,7 +54,15 @@ async function jobPage(mode: string): Promise<Page> {
 async function step(page: Page) {
   const found = await talentConnectRecipe.detectStep(page);
   if (!found) throw new Error("no step");
-  return { found, report: await talentConnectRecipe.runStep(found, { page, profile, entry }) };
+  return {
+    found,
+    report: await talentConnectRecipe.runStep(found, {
+      page,
+      profile,
+      entry,
+      extraDocuments: [testimonial],
+    }),
+  };
 }
 
 describe("talentconnect recipe", () => {

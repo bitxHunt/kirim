@@ -48,6 +48,24 @@ export const talentConnect = {
     page.locator(".dropzone, .vue-dropzone, .dz-clickable").filter({ visible: true }),
     page.getByText(/drag .*(upload|drop)|drop .*file/i),
   ],
+  /** The open popup's Save button. Scoped to the popup, never the page's "Save" job toggle. */
+  dialogSave: (page: Page): Locator =>
+    page
+      .locator('.v-dialog--active, [role="dialog"]')
+      .filter({ visible: true })
+      .last()
+      .getByRole("button", { name: /^\s*save\s*$/i }),
+  uploadDocument: (page: Page): Candidates => [
+    page.getByRole("button", { name: /^\s*upload document\s*$/i }),
+  ],
+  /** Text inside the application form only (not the job description). */
+  formText: (page: Page, text: string): Locator =>
+    page
+      .locator("form, .v-form, [class*='application']")
+      .filter({ has: page.locator('input[id="upload-resume"]') })
+      .last()
+      .getByText(text, { exact: false })
+      .first(),
   submitted: (page: Page): Candidates => [
     page.getByText(/application (has been )?submitted|you have applied|successfully applied/i),
   ],

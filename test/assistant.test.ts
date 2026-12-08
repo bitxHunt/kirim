@@ -41,7 +41,7 @@ function track(context: BrowserContext) {
   const assistant = new Assistant(
     context,
     workdayRecipe,
-    { profile, entry },
+    { profile, entry, extraDocuments: [] },
     {
       onStep: (s) => steps.push(s),
       onReport: (_, r) => reports.push(r),

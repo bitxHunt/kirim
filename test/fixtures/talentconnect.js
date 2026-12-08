@@ -29,26 +29,62 @@ window.renderTalentConnect = (mode) => {
       <button type="button" class="v-btn v-btn--disabled" disabled>Save As Draft</button>
       <button type="button" class="v-btn v-btn--disabled" disabled>Submit Application</button>
     </form>
-    <div id="dialog" hidden><div class="dropzone">Drag or upload your file here</div></div>`;
+    <div id="dialog" hidden role="dialog"><div class="dropzone">Drag or upload your file here</div>
+      <button type="button" id="dialog-save" disabled>Save</button></div>
+    <div id="supporting"><button type="button" class="v-btn">Upload Document</button><ul id="docs"></ul></div>
+    <button type="button" data-tour="jobs.job-detail.save-button">Save</button>`;
+  document.getElementById("form").append(document.getElementById("supporting"));
   document
-    .querySelector("[data-tour]")
+    .querySelector('[data-tour="jobs.job-detail.easy-apply-button"]')
     .addEventListener("click", () => (document.getElementById("form").hidden = false));
-  let target;
-  document.querySelectorAll("form .v-input button").forEach((button) =>
-    button.addEventListener("click", () => {
-      target = button.parentElement.querySelector("input");
-      document.getElementById("dialog").hidden = false;
-      const input = document.createElement("input");
-      input.type = "file";
-      input.className = "dz-hidden-input";
-      input.style.display = "none";
-      input.addEventListener("change", () =>
-        setTimeout(() => {
-          target.value = input.files[0].name; // Kinobi selects the new upload
-          document.getElementById("dialog").hidden = true;
-        }, 200),
-      );
-      document.body.append(input);
+  document
+    .querySelector('[data-tour="jobs.job-detail.save-button"]')
+    .addEventListener("click", () => (window.jobSaved = true));
+  document
+    .querySelector(".ripple")
+    .addEventListener("click", () => document.getElementById("r1").click());
+
+  const dialog = document.getElementById("dialog");
+  const save = document.getElementById("dialog-save");
+  let onSave = null;
+  // Opens the upload popup. `needsSave`: the file is only kept after Save (as for the cover letter).
+  const openDialog = (needsSave, keep) => {
+    dialog.hidden = false;
+    save.disabled = true;
+    const input = document.createElement("input");
+    input.type = "file";
+    input.className = "dz-hidden-input";
+    input.style.display = "none";
+    input.addEventListener("change", () =>
+      setTimeout(() => {
+        const name = input.files[0].name;
+        if (!needsSave) {
+          keep(name);
+          dialog.hidden = true;
+          return;
+        }
+        save.disabled = false; // enabled once the upload finishes
+        onSave = () => {
+          keep(name);
+          dialog.hidden = true;
+        };
+      }, 200),
+    );
+    document.body.append(input);
+  };
+  save.addEventListener("click", () => onSave && onSave());
+  const [resumeBtn, coverBtn] = document.querySelectorAll("form .v-input button");
+  resumeBtn.addEventListener("click", () =>
+    openDialog(false, (n) => (document.getElementById("upload-resume").value = n)),
+  );
+  coverBtn.addEventListener("click", () =>
+    openDialog(true, (n) => (document.getElementById("upload-cover-letter").value = n)),
+  );
+  document.querySelector("#supporting button").addEventListener("click", () =>
+    openDialog(true, (n) => {
+      const li = document.createElement("li");
+      li.textContent = n;
+      document.getElementById("docs").append(li);
     }),
   );
 };

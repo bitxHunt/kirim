@@ -73,7 +73,12 @@ async function run(step: string) {
   const page = await workdayPage(step);
   const detected = await workdayRecipe.detectStep(page);
   if (!detected) throw new Error("step not detected");
-  const report = await workdayRecipe.runStep(detected, { page, profile, entry });
+  const report = await workdayRecipe.runStep(detected, {
+    page,
+    profile,
+    entry,
+    extraDocuments: [],
+  });
   return { page, detected, report };
 }
 
@@ -126,7 +131,12 @@ describe("workday recipe", () => {
 
   it("is idempotent: a second pass adds nothing and changes nothing", async () => {
     const { page, detected } = await run("My Experience");
-    const again = await workdayRecipe.runStep(detected, { page, profile, entry });
+    const again = await workdayRecipe.runStep(detected, {
+      page,
+      profile,
+      entry,
+      extraDocuments: [],
+    });
     expect(await page.locator("h4").count()).toBe(4);
     expect(again.count("filled")).toBeLessThanOrEqual(6); // only date segments are retyped
     expect(again.attention).toEqual([]);

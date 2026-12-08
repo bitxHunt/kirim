@@ -1,7 +1,7 @@
 import { basename } from "node:path";
 import type { Page } from "playwright";
 import { Filler } from "../../fill/filler.js";
-import { firstVisible, waitForAny } from "../../fill/locate.js";
+import { type Candidates, firstVisible, waitForAny } from "../../fill/locate.js";
 import { FillReport } from "../../fill/report.js";
 import type { FillContext, Recipe, Step } from "../types.js";
 import { documentField, talentConnect } from "./selectors.js";
@@ -37,7 +37,7 @@ export const talentConnectRecipe: Recipe = {
     return undefined;
   },
 
-  async runStep(step: Step, { page, entry }: FillContext): Promise<FillReport> {
+  async runStep(step: Step, { page, entry, extraDocuments }: FillContext): Promise<FillReport> {
     const report = new FillReport(step.title);
     const fill = new Filler(page, report);
     if (step.kind === "start") {
@@ -54,6 +54,7 @@ export const talentConnectRecipe: Recipe = {
     await fill.checkbox("Resume type: upload", talentConnect.resumeTypeUpload(page), true);
     await uploadDocument(fill, "CV", "upload-resume", entry.documents.cv);
     await uploadDocument(fill, "Cover letter", "upload-cover-letter", entry.documents.coverLetter);
+    for (const path of extraDocuments) await uploadSupportingDocument(fill, path);
 
     const motivation = await firstVisible(talentConnect.motivation(page));
     if (motivation && !(await motivation.inputValue())) {
@@ -72,9 +73,52 @@ export const talentConnectRecipe: Recipe = {
 };
 
 /**
- * Uploads through the field's "Upload New" dialog (a Dropzone), then checks
- * the field shows the file. All CVs share one file name, so an older upload
- * with the same name must never be picked from the list instead.
+ * Uploads `path` through a popup with a Dropzone: opens it with `open`, drops
+ * the file in, presses the popup's own Save when it has one, and waits until
+ * `isShown` confirms the form lists the file.
+ */
+async function uploadThroughDialog(
+  fill: Filler,
+  field: string,
+  open: Candidates,
+  path: string,
+  isShown: () => Promise<boolean>,
+): Promise<void> {
+  const { page, report } = fill;
+  if (!(await fill.click(`${field}: open upload`, open))) {
+    report.add(field, "failed", "upload button not found");
+    return;
+  }
+  if (!(await waitForAny(talentConnect.dropzoneArea(page), FORM_TIMEOUT_MS))) {
+    await page.keyboard.press("Escape");
+    report.add(field, "failed", "upload box did not open");
+    return;
+  }
+  await talentConnect.dropzoneInput(page).setInputFiles(path);
+
+  // Some popups close by themselves once the file is in; others need Save.
+  const done = await waitFor(async () => {
+    if (await isShown()) return true;
+    const save = talentConnect.dialogSave(page);
+    if (
+      (await save.isVisible().catch(() => false)) &&
+      (await save.isEnabled().catch(() => false))
+    ) {
+      await save.click({ timeout: 5_000 }).catch(() => undefined);
+    }
+    return false;
+  }, UPLOAD_TIMEOUT_MS);
+  report.add(
+    field,
+    done ? "filled" : "manual",
+    done ? undefined : "check the upload and press Save",
+  );
+}
+
+/**
+ * The CV or cover letter, through that field's "Upload New" popup. All CVs
+ * share one file name, so an older upload with the same name is never picked
+ * from the list: a fresh upload is always made.
  */
 async function uploadDocument(
   fill: Filler,
@@ -94,31 +138,36 @@ async function uploadDocument(
   }
 
   const before = await target.input.inputValue();
-  if (!(await fill.click(`${field}: Upload New`, target.uploadNew))) {
-    report.add(field, "failed", "no Upload New button");
-    return;
-  }
-  if (!(await waitForAny(talentConnect.dropzoneArea(page), FORM_TIMEOUT_MS))) {
-    await page.keyboard.press("Escape");
-    report.add(field, "failed", "upload box did not open");
-    return;
-  }
-  await talentConnect.dropzoneInput(page).setInputFiles(path);
-
-  const name = basename(path);
-  const shown = await waitFor(async () => {
+  const name = stem(basename(path));
+  await uploadThroughDialog(fill, field, target.uploadNew, path, async () => {
     const value = await target.input.inputValue().catch(() => "");
     const text = await target.input
       .locator("xpath=ancestor::*[contains(@class,'v-input')][1]")
       .innerText()
       .catch(() => "");
-    return (value !== before && value.includes(stem(name))) || text.includes(stem(name));
-  }, UPLOAD_TIMEOUT_MS);
-  report.add(
-    field,
-    shown ? "filled" : "manual",
-    shown ? undefined : "uploaded, but check it is selected in the box",
-  );
+    return (value !== before && value.includes(name)) || text.includes(name);
+  });
+}
+
+/** A testimonial or similar, through the form's "Upload Document" popup. */
+async function uploadSupportingDocument(fill: Filler, path: string): Promise<void> {
+  const { page, report } = fill;
+  const field = `Document: ${basename(path)}`;
+  const name = stem(basename(path));
+  const listed = () =>
+    talentConnect
+      .formText(page, name)
+      .isVisible()
+      .catch(() => false);
+  if (await listed()) {
+    report.add(field, "unchanged");
+    return;
+  }
+  if (!(await firstVisible(talentConnect.uploadDocument(page)))) {
+    report.add(field, "skipped", "no Upload Document box on this form");
+    return;
+  }
+  await uploadThroughDialog(fill, field, talentConnect.uploadDocument(page), path, listed);
 }
 
 /** File name without extension: portals often drop or change it. */
