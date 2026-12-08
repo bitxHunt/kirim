@@ -8,6 +8,12 @@ export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export interface QueueDocuments {
   readonly cv?: string;
   readonly coverLetter?: string;
+  /** `Cover Letter.typ`, for reading the letter's text. */
+  readonly coverLetterSource?: string;
+  /** `Motivation.md` or `Motivation.txt`: this job's motivation text. */
+  readonly motivation?: string;
+  /** PDFs named on the `documents:` line that passed the safety checks. */
+  readonly extra: readonly string[];
 }
 
 export interface QueueEntry extends ApplicationHeader {
@@ -43,13 +49,37 @@ export async function safeDocument(dir: string, fileName: string): Promise<strin
   return realFile.startsWith(realDir + sep) ? realFile : undefined;
 }
 
-async function findDocuments(dir: string, files: readonly string[]): Promise<QueueDocuments> {
+/** A plain text file directly inside `dir` (no symlinks), or undefined. */
+async function textFile(dir: string, name: string): Promise<string | undefined> {
+  const path = join(dir, name);
+  const info = await lstat(path).catch(() => undefined);
+  return info?.isFile() && info.size > 0 && info.size < 100_000 ? path : undefined;
+}
+
+async function findDocuments(
+  dir: string,
+  files: readonly string[],
+  named: readonly string[],
+): Promise<QueueDocuments> {
   const pick = async (pattern: RegExp, exclude?: RegExp) => {
     const name = files.find((f) => pattern.test(f) && !exclude?.test(f));
     return name === undefined ? undefined : safeDocument(dir, name);
   };
-  const [cv, coverLetter] = await Promise.all([pick(CV_SUFFIX, COVER_SUFFIX), pick(COVER_SUFFIX)]);
-  return { ...(cv && { cv }), ...(coverLetter && { coverLetter }) };
+  const motivationName = ["Motivation.md", "Motivation.txt"].find((n) => files.includes(n));
+  const [cv, coverLetter, coverLetterSource, motivation, extra] = await Promise.all([
+    pick(CV_SUFFIX, COVER_SUFFIX),
+    pick(COVER_SUFFIX),
+    files.includes("Cover Letter.typ") ? textFile(dir, "Cover Letter.typ") : undefined,
+    motivationName ? textFile(dir, motivationName) : undefined,
+    Promise.all(named.map((name) => safeDocument(dir, name))),
+  ]);
+  return {
+    ...(cv && { cv }),
+    ...(coverLetter && { coverLetter }),
+    ...(coverLetterSource && { coverLetterSource }),
+    ...(motivation && { motivation }),
+    extra: extra.filter((path): path is string => path !== undefined),
+  };
 }
 
 async function readEntry(queueDir: string, name: string): Promise<QueueEntry | undefined> {
@@ -57,7 +87,8 @@ async function readEntry(queueDir: string, name: string): Promise<QueueEntry | u
   const files = await readdir(dir).catch(() => undefined);
   if (!files?.includes("Application.md")) return undefined;
   const header = parseApplicationHeader(await readFile(join(dir, "Application.md"), "utf8"));
-  return { ...header, name, dir, documents: await findDocuments(dir, files) };
+  const documents = await findDocuments(dir, files, header.documentNames ?? []);
+  return { ...header, name, dir, documents };
 }
 
 /** Lists every application folder in the queue, sorted by name. */

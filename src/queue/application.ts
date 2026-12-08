@@ -20,6 +20,8 @@ export interface ApplicationHeader {
   readonly role?: string;
   readonly deadline?: string;
   readonly apply?: ApplyTarget;
+  /** Extra PDFs in the job's folder to send with it (`documents: a.pdf, b.pdf`). */
+  readonly documentNames?: readonly string[];
 }
 
 const HEADER_LINE = /^([a-z][a-z_-]*):\s*(.*)$/i;
@@ -47,11 +49,17 @@ export function parseApplicationHeader(markdown: string): ApplicationHeader {
     if (!fields.has(key)) fields.set(key, value.trim());
   }
   const apply = fields.get("apply");
+  const documents = fields
+    .get("documents")
+    ?.split(",")
+    .map((d) => d.trim())
+    .filter(Boolean);
   return {
     ...optional("company", fields.get("company")),
     ...optional("role", fields.get("role")),
     ...optional("deadline", fields.get("deadline")),
     ...optional("apply", apply === undefined ? undefined : parseApplyLine(apply)),
+    ...(documents?.length ? { documentNames: documents } : {}),
   };
 }
 
