@@ -104,6 +104,19 @@ describe("talentconnect recipe", () => {
     expect(report.attention.map((r) => r.field)).toEqual(["Declaration"]);
   });
 
+  it("reports an already-applied job instead of clicking the disabled button", async () => {
+    const page = await jobPage("eligible");
+    await page.evaluate(() => {
+      const button = document.querySelector<HTMLButtonElement>(
+        "[data-tour='jobs.job-detail.easy-apply-button']",
+      )!;
+      button.disabled = true;
+      button.textContent = "Applied";
+    });
+    const found = await talentConnectRecipe.detectStep(page);
+    expect(found).toMatchObject({ kind: "review", title: "Already applied" });
+  });
+
   it("flags jobs the programme has not approved", async () => {
     const page = await jobPage("not-eligible");
     const found = await talentConnectRecipe.detectStep(page);

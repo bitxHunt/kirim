@@ -32,8 +32,20 @@ export const talentConnectRecipe: Recipe = {
     if (await firstVisible(talentConnect.form(page))) {
       return { key: "fill:form", kind: "fill", title: "Application form" };
     }
-    if (await firstVisible(talentConnect.easyApply(page))) {
-      return { key: "start:job", kind: "start", title: "Job page" };
+    const easyApply = await firstVisible(talentConnect.easyApply(page));
+    if (easyApply) {
+      // After applying, Kinobi keeps the button but disables or relabels it.
+      const label = (await easyApply.innerText().catch(() => "")).trim();
+      const applied =
+        !(await easyApply.isEnabled().catch(() => true)) || /applied|withdraw/i.test(label);
+      return applied
+        ? {
+            key: "already-applied",
+            kind: "review",
+            title: "Already applied",
+            hint: "Nothing to fill.",
+          }
+        : { key: "start:job", kind: "start", title: "Job page" };
     }
     return undefined;
   },

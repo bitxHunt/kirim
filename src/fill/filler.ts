@@ -134,7 +134,7 @@ export class Filler {
   /** Clicks a button that is not a submit button. */
   async click(field: string, candidates: Candidates, timeoutMs = 0): Promise<boolean> {
     const el = timeoutMs ? await waitForAny(candidates, timeoutMs) : await firstVisible(candidates);
-    if (!el) return false;
+    if (!el || !(await el.isEnabled().catch(() => false))) return false;
     await assertNotSubmit(el);
     await el.click({ timeout: CLICK_TIMEOUT_MS });
     return true;

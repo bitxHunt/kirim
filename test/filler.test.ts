@@ -82,6 +82,16 @@ describe("Filler", () => {
     }
   });
 
+  it("does not wait on disabled buttons", async () => {
+    const { page, fill } = await setup();
+    await page.evaluate(() => {
+      document.querySelector<HTMLButtonElement>("#device")!.disabled = true;
+    });
+    const started = Date.now();
+    expect(await fill.click("Device", [page.locator("#device")])).toBe(false);
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+
   it("refuses to click submit or next-page buttons", async () => {
     const { page, fill } = await setup();
     await expect(fill.click("Submit", [page.locator("#submit")])).rejects.toThrow(SafetyError);
