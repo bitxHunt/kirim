@@ -31,3 +31,15 @@ describe("snapshotPage", () => {
     expect(safeUrl("https://a.example/jobs/1?token=abc#x")).toBe("https://a.example/jobs/1");
   });
 });
+
+describe("snapshotPage under tsx", () => {
+  it("works when compiled the way `pnpm start` compiles it", async () => {
+    const { execFile } = await import("node:child_process");
+    const { promisify } = await import("node:util");
+    const script = new URL("./scripts/snapshot-under-tsx.ts", import.meta.url).pathname;
+    const { stdout } = await promisify(execFile)("pnpm", ["exec", "tsx", script]);
+    const snap = JSON.parse(stdout) as { frames: { controls: unknown[] }[]; errors: string[] };
+    expect(snap.errors).toEqual([]);
+    expect(snap.frames[0]?.controls).toHaveLength(1);
+  });
+});

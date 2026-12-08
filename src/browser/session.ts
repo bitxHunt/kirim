@@ -1,5 +1,6 @@
 import { chmod, mkdir } from "node:fs/promises";
 import { type BrowserContext, chromium } from "playwright";
+import { PAGE_HELPERS } from "./page-helpers.js";
 
 export class BrowserSetupError extends Error {
   override readonly name = "BrowserSetupError";
@@ -14,12 +15,14 @@ export async function openBrowser(profileDir: string): Promise<BrowserContext> {
   await mkdir(profileDir, { recursive: true, mode: 0o700 });
   await chmod(profileDir, 0o700);
   try {
-    return await chromium.launchPersistentContext(profileDir, {
+    const context = await chromium.launchPersistentContext(profileDir, {
       headless: false,
       viewport: null,
       acceptDownloads: false,
       args: ["--start-maximized"],
     });
+    await context.addInitScript(PAGE_HELPERS);
+    return context;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/Executable doesn't exist|browserType\.launch/i.test(message)) {

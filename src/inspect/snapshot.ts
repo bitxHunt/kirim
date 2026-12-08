@@ -1,4 +1,5 @@
 import type { Frame, Page } from "playwright";
+import { PAGE_HELPERS } from "../browser/page-helpers.js";
 
 /**
  * The structure of a form page: what a recipe needs to find fields, and
@@ -31,6 +32,8 @@ export interface PageSnapshot {
   readonly takenAt: string;
   readonly title: string;
   readonly frames: readonly FrameSnapshot[];
+  /** Frames that could not be read, with the reason. */
+  readonly errors: readonly string[];
 }
 
 export function safeUrl(href: string): string {
@@ -123,22 +126,26 @@ function collect(): Omit<FrameSnapshot, "url"> {
   return { headings, controls, buttons } as unknown as Omit<FrameSnapshot, "url">;
 }
 
-async function snapshotFrame(frame: Frame): Promise<FrameSnapshot | undefined> {
+async function snapshotFrame(frame: Frame): Promise<FrameSnapshot | string> {
   try {
+    await frame.evaluate(PAGE_HELPERS);
     const data = await frame.evaluate(collect);
     return { url: safeUrl(frame.url()), ...data };
-  } catch {
-    return undefined; // detached or cross-origin frame we cannot read
+  } catch (error) {
+    const reason = error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error);
+    return `${safeUrl(frame.url()) || "(frame)"}: ${reason}`;
   }
 }
 
 export async function snapshotPage(page: Page): Promise<PageSnapshot> {
-  const frames = await Promise.all(page.frames().map(snapshotFrame));
+  const results = await Promise.all(page.frames().map(snapshotFrame));
   return {
     takenAt: new Date().toISOString(),
     title: await page.title(),
-    frames: frames.filter(
-      (f): f is FrameSnapshot => f !== undefined && (f.controls.length > 0 || f.buttons.length > 0),
+    frames: results.filter(
+      (f): f is FrameSnapshot =>
+        typeof f !== "string" && (f.controls.length > 0 || f.buttons.length > 0),
     ),
+    errors: results.filter((f): f is string => typeof f === "string"),
   };
 }
