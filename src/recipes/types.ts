@@ -26,6 +26,8 @@ export interface FillContext {
   readonly page: Page;
   readonly profile: Profile;
   readonly entry: QueueEntry;
+  /** `profile.extraDocuments` that passed the upload safety checks. */
+  readonly extraDocuments: readonly string[];
 }
 
 export interface Recipe {

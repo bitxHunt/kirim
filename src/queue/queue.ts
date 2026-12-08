@@ -21,18 +21,25 @@ const CV_SUFFIX = /(^|[\s-])CV\.pdf$/i;
 const COVER_SUFFIX = /Cover Letter\.pdf$/i;
 
 /**
- * Returns the absolute path of a PDF inside `dir`, or undefined if it is not
- * safe to upload: symlinks, non-files, oversized files, and anything whose
- * real path leaves `dir` are all refused.
+ * Returns the real path of `path` if it is safe to upload: a regular PDF file
+ * (not a symlink), not empty, and under the size cap. Otherwise undefined.
  */
-export async function safeDocument(dir: string, fileName: string): Promise<string | undefined> {
-  if (fileName.includes("/") || fileName.includes("\0") || !/\.pdf$/i.test(fileName)) {
-    return undefined;
-  }
-  const path = join(dir, fileName);
+export async function uploadablePdf(path: string): Promise<string | undefined> {
+  if (path.includes("\0") || !/\.pdf$/i.test(path)) return undefined;
   const info = await lstat(path).catch(() => undefined);
   if (!info?.isFile() || info.size === 0 || info.size > MAX_UPLOAD_BYTES) return undefined;
-  const [realDir, realFile] = await Promise.all([realpath(dir), realpath(path)]);
+  return realpath(path);
+}
+
+/**
+ * Returns the absolute path of a PDF inside `dir`, or undefined if it is not
+ * safe to upload (see `uploadablePdf`) or its real path leaves `dir`.
+ */
+export async function safeDocument(dir: string, fileName: string): Promise<string | undefined> {
+  if (fileName.includes("/")) return undefined;
+  const realFile = await uploadablePdf(join(dir, fileName));
+  if (!realFile) return undefined;
+  const realDir = await realpath(dir);
   return realFile.startsWith(realDir + sep) ? realFile : undefined;
 }
 
