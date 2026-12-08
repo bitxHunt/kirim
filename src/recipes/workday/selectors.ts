@@ -146,6 +146,11 @@ export const workday = {
     page.locator('[data-automation-id="applyFlowPage"] h2'),
     page.locator("main h2, h2"),
   ],
+  /** A site security check (e.g. Cloudflare) shown before the real page. */
+  securityCheck: (page: Page): Candidates => [
+    page.locator('[data-automation-id="cloudflare_error"]'),
+    page.locator('iframe[src*="challenges.cloudflare.com"]'),
+  ],
   signIn: (page: Page): Candidates => [
     page.locator('[data-automation-id="signInContent"]'),
     page.locator('[data-automation-id="createAccountContent"]'),

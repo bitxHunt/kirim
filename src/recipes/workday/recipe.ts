@@ -45,6 +45,14 @@ export const workdayRecipe: Recipe = {
   matches: (url) => url.protocol === "https:" && HOSTS.test(url.hostname),
 
   async detectStep(page: Page): Promise<Step | undefined> {
+    if (await firstVisible(workday.securityCheck(page))) {
+      return {
+        key: "security-check",
+        kind: "wait",
+        title: "Security check",
+        hint: "The site wants to confirm you are human. Complete it in the browser yourself.",
+      };
+    }
     if (await firstVisible(workday.signIn(page))) {
       return {
         key: "sign-in",

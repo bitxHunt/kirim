@@ -132,6 +132,15 @@ describe("workday recipe", () => {
     expect(again.attention).toEqual([]);
   });
 
+  it("waits for the user on a security check page", async () => {
+    const page = await browser.page(
+      '<div data-automation-id="cloudflare_error">Security Check</div>',
+    );
+    const step = await workdayRecipe.detectStep(page);
+    expect(step?.kind).toBe("wait");
+    expect(step?.title).toBe("Security check");
+  });
+
   it("never clicks Save and Continue", async () => {
     const { page } = await run("My Information");
     expect(await page.locator('[data-automation-id="progressBarActiveStep"]').innerText()).toBe(
