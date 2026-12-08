@@ -31,6 +31,8 @@ window.renderTalentConnect = (mode) => {
     </form>
     <div id="dialog" hidden role="dialog"><div class="dropzone">Drag or upload your file here</div>
       <button type="button" id="dialog-save" disabled>Save</button></div>
+    <div id="doc-dialog" hidden role="dialog"><div class="dropzone">Drag or upload your file here</div>
+      <button type="button" id="doc-upload" disabled>Upload</button></div>
     <div id="supporting"><button type="button" class="v-btn">Upload Document</button><ul id="docs"></ul></div>
     <button type="button" data-tour="jobs.job-detail.save-button">Save</button>`;
   document.getElementById("form").append(document.getElementById("supporting"));

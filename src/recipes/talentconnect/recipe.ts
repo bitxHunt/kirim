@@ -74,7 +74,7 @@ export const talentConnectRecipe: Recipe = {
 
 /**
  * Uploads `path` through a popup with a Dropzone: opens it with `open`, drops
- * the file in, presses the popup's own Save when it has one, and waits until
+ * the file in, presses the popup's own Save or Upload when it has one, and waits until
  * `isShown` confirms the form lists the file.
  */
 async function uploadThroughDialog(
@@ -96,10 +96,10 @@ async function uploadThroughDialog(
   }
   await talentConnect.dropzoneInput(page).setInputFiles(path);
 
-  // Some popups close by themselves once the file is in; others need Save.
+  // Some popups close by themselves once the file is in; others need Save or Upload.
   const done = await waitFor(async () => {
     if (await isShown()) return true;
-    const save = talentConnect.dialogSave(page);
+    const save = talentConnect.dialogConfirm(page);
     if (
       (await save.isVisible().catch(() => false)) &&
       (await save.isEnabled().catch(() => false))

@@ -48,13 +48,18 @@ export const talentConnect = {
     page.locator(".dropzone, .vue-dropzone, .dz-clickable").filter({ visible: true }),
     page.getByText(/drag .*(upload|drop)|drop .*file/i),
   ],
-  /** The open popup's Save button. Scoped to the popup, never the page's "Save" job toggle. */
-  dialogSave: (page: Page): Locator =>
+  /**
+   * The open popup's confirm button ("Save" for CV and cover letter, "Upload"
+   * for supporting documents). Scoped to the popup, so the page's own "Save"
+   * job toggle and "Save As Draft" can never match.
+   */
+  dialogConfirm: (page: Page): Locator =>
     page
       .locator('.v-dialog--active, [role="dialog"]')
       .filter({ visible: true })
       .last()
-      .getByRole("button", { name: /^\s*save\s*$/i }),
+      .getByRole("button", { name: /^\s*(save|upload)\s*$/i })
+      .last(),
   uploadDocument: (page: Page): Candidates => [
     page.getByRole("button", { name: /^\s*upload document\s*$/i }),
   ],
