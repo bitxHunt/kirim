@@ -97,6 +97,14 @@ pnpm test         # tests only (runs headless Chromium against mock pages)
 
 The `d` key helps when a portal changes: it lists each field's label and id on the open page.
 
+For a portal behind a sign-in, `inspect` captures its form structure:
+
+```bash
+pnpm start inspect https://portal.example.com/jobs/123
+```
+
+Sign in, open the apply form, press `s`. A JSON snapshot (labels, field types, ids, button names; never typed values or query strings) is saved to `~/.local/share/apply-runner/snapshots/`, readable by its owner only.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

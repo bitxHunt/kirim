@@ -19,16 +19,20 @@ function xdg(env: NodeJS.ProcessEnv, envVar: string, fallback: string): string {
 export interface AppPaths {
   /** The applicant profile (personal data). Lives outside the repo. */
   readonly profileFile: string;
+  /** Private app data (browser profile, snapshots). */
+  readonly dataDir: string;
   /** Persistent browser profile, so portal logins survive between runs. */
   readonly browserDir: string;
 }
 
 export function appPaths(env: NodeJS.ProcessEnv = process.env): AppPaths {
   const override = env.APPLY_RUNNER_PROFILE;
+  const dataDir = join(xdg(env, "XDG_DATA_HOME", ".local/share"), APP);
   return {
     profileFile: override
       ? resolve(expandHome(override))
       : join(xdg(env, "XDG_CONFIG_HOME", ".config"), APP, "profile.json"),
-    browserDir: join(xdg(env, "XDG_DATA_HOME", ".local/share"), APP, "browser"),
+    dataDir,
+    browserDir: join(dataDir, "browser"),
   };
 }
