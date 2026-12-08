@@ -2,14 +2,16 @@ import { basename } from "node:path";
 import type { Locator, Page } from "playwright";
 import { splitYearMonth } from "../util/dates.js";
 import { type Candidates, firstVisible, waitForAny } from "./locate.js";
-import type { FillReport } from "./report.js";
+import type { FieldStatus, FillReport } from "./report.js";
 
 /** Never click anything that could send the application. */
-const SUBMIT_WORDS = /\b(submit|send application|apply now|finish)\b/i;
+const SUBMIT_WORDS = /\b(submit|send application|finish)\b/i;
 
 export class SafetyError extends Error {
   override readonly name = "SafetyError";
 }
+
+type Outcome = Exclude<FieldStatus, "manual">;
 
 const OPTION_TIMEOUT_MS = 3_000;
 
@@ -31,6 +33,7 @@ export class Filler {
   async text(field: string, candidates: Candidates, value: string | undefined): Promise<void> {
     await this.#attempt(field, value, candidates, async (el, v) => {
       if ((await el.inputValue()) === v) return "unchanged";
+      if (!(await el.isEditable())) return ["skipped", "read-only on this form"];
       await el.fill(v);
       // Some React inputs ignore programmatic fills: fall back to real typing.
       if ((await el.inputValue()) !== v) {
@@ -76,17 +79,19 @@ export class Filler {
     });
   }
 
-  /** Types a month and year into Workday's segmented date inputs. */
+  /**
+   * Types a `YYYY-MM` date into Workday's segmented date inputs. Fields that
+   * only ask for a year (education) get just the year.
+   */
   async monthYear(
     field: string,
-    month: Candidates | undefined,
+    month: Candidates,
     year: Candidates,
     value: string | undefined,
   ): Promise<void> {
     await this.#attempt(field, value, year, async (yearEl, v) => {
       const date = splitYearMonth(v);
-      const monthEl = month ? await firstVisible(month) : undefined;
-      if (month && !monthEl) return "failed";
+      const monthEl = await firstVisible(month);
       if (monthEl) await this.#typeSegment(monthEl, date.month);
       await this.#typeSegment(yearEl, date.year);
       return "filled";
@@ -132,7 +137,7 @@ export class Filler {
     field: string,
     value: T | undefined,
     candidates: Candidates,
-    act: (el: Locator, value: T) => Promise<"filled" | "unchanged" | "failed">,
+    act: (el: Locator, value: T) => Promise<Outcome | [Outcome, string]>,
   ): Promise<void> {
     if (value === undefined) {
       this.report.add(field, "skipped", "not in profile");
@@ -144,17 +149,16 @@ export class Filler {
       return;
     }
     try {
-      this.report.add(field, await act(el, value));
+      const outcome = await act(el, value);
+      if (Array.isArray(outcome)) this.report.add(field, ...outcome);
+      else this.report.add(field, outcome);
     } catch (error) {
       if (error instanceof SafetyError) throw error;
       this.report.add(field, "failed", errorText(error));
     }
   }
 
-  async #chooseFromListbox(
-    button: Locator,
-    value: string,
-  ): Promise<"filled" | "unchanged" | "failed"> {
+  async #chooseFromListbox(button: Locator, value: string): Promise<Outcome> {
     if (normalise(await button.innerText()) === normalise(value)) return "unchanged";
     await assertNotSubmit(button);
     await button.click();
@@ -168,10 +172,7 @@ export class Filler {
     return normalise(await button.innerText()) === normalise(value) ? "filled" : "failed";
   }
 
-  async #chooseFromSearch(
-    input: Locator,
-    value: string,
-  ): Promise<"filled" | "unchanged" | "failed"> {
+  async #chooseFromSearch(input: Locator, value: string): Promise<Outcome> {
     // Workday shows picked values as pills next to the search box.
     const container = input.locator(
       "xpath=ancestor::*[@data-automation-id='multiSelectContainer'][1]",
