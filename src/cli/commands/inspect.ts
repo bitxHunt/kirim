@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
-import { openBrowser } from "../browser/session.js";
-import { appPaths } from "../config/paths.js";
-import { saveSnapshot } from "../inspect/store.js";
-import { listenForKeys } from "./keys.js";
+import { openBrowser } from "../../browser/session.js";
+import { appPaths } from "../../config/paths.js";
+import { saveSnapshot } from "../../inspect/store.js";
+import { listenForKeys } from "../keys.js";
 
 /**
  * Opens the runner's browser so the user can sign in to a portal and open

@@ -1,6 +1,8 @@
 import { basename } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import pc from "picocolors";
 import type { FillReport } from "../fill/report.js";
+import type { ApplicationPlan, Planned } from "../plan/plan.js";
 import type { QueueEntry } from "../queue/queue.js";
 import type { FieldInfo } from "../runner/assistant.js";
 
@@ -20,14 +22,38 @@ export function entryHint(entry: QueueEntry, portal: string): string {
   return parts.join(" · ");
 }
 
-export function documentsSummary(entry: QueueEntry, extras: readonly string[]): string {
-  const line = (label: string, path: string | undefined, note: string) =>
-    path ? `${tick} ${label}  ${pc.dim(basename(path))}` : `${warn} ${label}  ${pc.dim(note)}`;
+/** What will be sent, one line per field, before the browser opens. */
+export function planSummary(plan: ApplicationPlan): string {
+  const off = (label: string, reason: string) => `${pc.dim("○")} ${label}  ${pc.dim(reason)}`;
+  const line = (label: string, planned: Planned<string>, show: (v: string) => string) =>
+    planned.use
+      ? `${tick} ${label}  ${show(planned.value)} ${pc.dim(`(${planned.origin})`)}`
+      : off(label, planned.reason);
+  const preview = (text: string) => {
+    const flat = text.replace(/\s+/g, " ");
+    return pc.italic(flat.length > 60 ? `"${flat.slice(0, 60)}…"` : `"${flat}"`);
+  };
   return [
-    line("CV", entry.documents.cv, "none found: upload one yourself"),
-    line("Cover letter", entry.documents.coverLetter, "none (fine if the portal does not ask)"),
-    ...extras.map((path) => line("Extra", path, "")),
+    line("CV", plan.cv, basename),
+    line("Cover letter", plan.coverLetter, basename),
+    line("Motivation", plan.motivation, preview),
+    ...(plan.supportingDocuments.length
+      ? plan.supportingDocuments.map((d) => `${tick} Supporting  ${basename(d)}`)
+      : [off("Supporting", "none")]),
+    ...plan.warnings.map((w) => `${warn} ${w}`),
   ].join("\n");
+}
+
+/** A plain left-aligned table; widths ignore colour codes. */
+export function table(head: readonly string[], rows: readonly (readonly string[])[]): string {
+  const visible = (s: string) => stripVTControlCharacters(s).length;
+  const widths = head.map((h, i) => Math.max(visible(h), ...rows.map((r) => visible(r[i] ?? ""))));
+  const fmt = (cells: readonly string[]) =>
+    cells
+      .map((c, i) => c + " ".repeat((widths[i] ?? 0) - visible(c)))
+      .join("  ")
+      .trimEnd();
+  return [pc.bold(fmt(head)), ...rows.map(fmt)].join("\n");
 }
 
 /** One summary line, then only the fields that need the user. */
