@@ -14,6 +14,7 @@ export class SafetyError extends Error {
 type Outcome = Exclude<FieldStatus, "manual">;
 
 const OPTION_TIMEOUT_MS = 3_000;
+const CLICK_TIMEOUT_MS = 5_000;
 
 const normalise = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -52,7 +53,13 @@ export class Filler {
   ): Promise<void> {
     await this.#attempt(field, checked, candidates, async (el, want) => {
       if ((await el.isChecked()) === want) return "unchanged";
-      await el.setChecked(want);
+      try {
+        await el.setChecked(want, { timeout: 2_000 });
+      } catch {
+        // UI kits (Vuetify, MUI) hide the real input under a styled overlay
+        // that swallows pointer clicks. A DOM click event still toggles it.
+        await el.dispatchEvent("click");
+      }
       return (await el.isChecked()) === want ? "filled" : "failed";
     });
   }
@@ -129,7 +136,7 @@ export class Filler {
     const el = timeoutMs ? await waitForAny(candidates, timeoutMs) : await firstVisible(candidates);
     if (!el) return false;
     await assertNotSubmit(el);
-    await el.click();
+    await el.click({ timeout: CLICK_TIMEOUT_MS });
     return true;
   }
 
