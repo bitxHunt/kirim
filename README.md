@@ -2,7 +2,10 @@
 
 A terminal tool that fills job application portals from a local application queue. It opens the job in a browser and fills each form page as the applicant reaches it. It never presses **Save and Continue** or **Submit**: the applicant checks each page and moves on.
 
-Supported portals: **Workday** (`*.myworkdayjobs.com`, `*.myworkdaysite.com`).
+Supported portals:
+
+- **Workday** (`*.myworkdayjobs.com`, `*.myworkdaysite.com`)
+- **NUS TalentConnect** (`nus-talentconnect.app.kinobi.asia`)
 
 ## What it fills
 
@@ -13,6 +16,11 @@ Supported portals: **Workday** (`*.myworkdayjobs.com`, `*.myworkdaysite.com`).
 | My Experience | Work experience, education, websites, LinkedIn, CV upload |
 | Application Questions, Disclosures, Self Identify | Nothing. Eligibility and legal answers stay with the applicant |
 | Review | Nothing. Shows a reminder to check and submit |
+
+| TalentConnect page | Filled |
+|---|---|
+| Job page | Easy Apply. Jobs the applicant's internship programme has not approved are flagged "Not eligible" |
+| Application form | Upload Your Resume, then the CV and cover letter through each "Upload New" box. Motivation and the declaration tick stay with the applicant |
 
 After each page, the terminal lists what was filled, what failed and what needs a manual answer. Field values are never printed.
 
