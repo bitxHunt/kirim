@@ -20,7 +20,7 @@ Supported portals:
 | TalentConnect page | Filled |
 |---|---|
 | Job page | Easy Apply. Jobs the applicant's internship programme has not approved are flagged "Not eligible" |
-| Application form | Upload Your Resume, then the CV and cover letter through each "Upload New" popup (pressing the popup's Save when it has one), then each `extraDocuments` file through "Upload Document". Motivation and the declaration tick stay with the applicant |
+| Application form | Upload Your Resume, then the CV and cover letter through each "Upload New" popup, then each supporting document through "Upload Document" (pressing the popup's Save or Upload). The motivation box per the settings. The declaration tick stays with the applicant |
 
 After each page, the terminal lists what was filled, what failed and what needs a manual answer. Field values are never printed.
 
@@ -38,14 +38,13 @@ After each page, the terminal lists what was filled, what failed and what needs 
 Needs Node 22 or newer and pnpm.
 
 ```bash
-pnpm install
-pnpm exec playwright install chromium
+./install.sh            # dependencies, Playwright's Chromium, and `apply-runner` in ~/.local/bin
 mkdir -p ~/.config/apply-runner
 cp profile.example.json ~/.config/apply-runner/profile.json
 chmod 600 ~/.config/apply-runner/profile.json
 ```
 
-Then edit the profile. `extraDocuments` lists PDFs sent with every application where the portal has a box for them (for example a testimonial). Dates use `YYYY-MM`, and `"to": "present"` ticks "I currently work here".
+Then edit the profile. Dates use `YYYY-MM`, and `"to": "present"` ticks "I currently work here".
 
 ### Queue layout
 
@@ -57,6 +56,8 @@ Queue/
     Application.md            header lines, then free notes
     Alex Tan - CV.pdf         uploaded as the CV
     Alex Tan - Cover Letter.pdf
+    Cover Letter.typ          optional: source for the motivation text
+    Motivation.md             optional: this job's motivation text
 ```
 
 `Application.md` starts with `key: value` lines. The `apply` line picks the portal:
@@ -66,18 +67,41 @@ company: Acme
 role: Software Engineer Intern
 apply: portal https://acme.wd3.myworkdayjobs.com/en-US/Careers/job/Singapore/Intern_R123
 deadline: Rolling
+documents: Transcript.pdf, Portfolio.pdf
 ```
 
-## Use
+`documents:` (optional) names extra PDFs in the same folder to send with this job only.
 
-```bash
-pnpm start
-```
+## Commands
 
-1. Pick an application from the list (only ones on a supported portal are shown).
-2. The browser opens on the job. Sign in when asked. Logins are kept for next time.
-3. Each page fills as it opens. Check it, then press Save and Continue in the browser.
-4. Keys in the terminal: `f` fills the page again, `v` opens the CV and cover letter being sent, `s` saves the page's structure (for fixing a recipe), `d` lists the form fields, `q` quits.
+| Command | What it does |
+|---|---|
+| `apply-runner` | Menu of queued applications on supported portals |
+| `apply-runner apply <words>` | Fills the application matching the words (company, role or folder name). `-y` skips the confirm |
+| `apply-runner list` (`ls`) | Table of the queue. `--portal talentconnect`, `--all` for unsupported ones too, `--json` for scripts |
+| `apply-runner config` | Interactive menu: which optional fields to fill, and with what |
+| `apply-runner config show` / `config path` | Print the settings, or where the files live |
+| `apply-runner inspect [url]` | Save a signed-in portal page's form structure (see below) |
+| `apply-runner --help` / `--version` | Help for any command (`apply-runner help list`) |
+
+Before the browser opens, `apply` shows exactly what will be sent: each file, the motivation text's start, and where each came from.
+
+While filling: `f` fills the page again, `v` opens the CV and cover letter being sent, `s` saves the page's structure (for fixing a recipe), `d` lists the form fields, `q` quits.
+
+Exit codes: `0` success, `1` error, `2` usage error (unknown option, or an interactive command run without a terminal).
+
+## Settings
+
+`~/.config/apply-runner/settings.json` decides the optional TalentConnect fields. `apply-runner config` edits it; a missing file means the defaults.
+
+| Field | Default | Options |
+|---|---|---|
+| `resume` | on | on / off |
+| `coverLetter` | on | on / off |
+| `motivation` | off | `off`, `cover-letter` (the job's cover letter body), `text` (same text every time), `file` (a text file) |
+| `supportingDocuments` | on, no files | on / off, plus up to 5 PDFs sent with every application |
+
+A job's own `Motivation.md` (or `.txt`) and `documents:` line always win over these settings. The declaration tick and Submit are never automated.
 
 ## Development
 
@@ -89,12 +113,15 @@ pnpm test         # tests only (runs headless Chromium against mock pages)
 | Path | What it is |
 |---|---|
 | `src/config/` | Profile schema (zod) and file locations |
+| `src/settings/` | Per-portal fill settings (zod), atomic save |
+| `src/plan/` | Combines settings and a job's files into what gets sent |
 | `src/queue/` | Reads application folders and picks upload-safe PDFs |
 | `src/fill/` | Field actions (text, dropdown, date, upload, safe click) and the fill report |
 | `src/recipes/` | One folder per portal. `registry.ts` lists them |
 | `src/runner/` | Watches the browser and runs each page once |
 | `src/browser/` | Opens the browser with a persistent profile |
-| `src/cli/` | Terminal interface |
+| `src/cli/` | Command-line interface (`commander`), one file per command in `commands/` |
+| `bin/apply-runner` | Launcher that `install.sh` links into `~/.local/bin` |
 | `test/fixtures/` | Mock portal pages for tests |
 
 ### Adding a portal
@@ -108,7 +135,7 @@ The `d` key helps when a portal changes: it lists each field's label and id on t
 For a portal behind a sign-in, `inspect` captures its form structure:
 
 ```bash
-pnpm start inspect https://portal.example.com/jobs/123
+apply-runner inspect https://portal.example.com/jobs/123
 ```
 
 Sign in, open the apply form, press `s`. A JSON snapshot (labels, field types, ids, button names; never typed values or query strings) is saved to `~/.local/share/apply-runner/snapshots/`, readable by its owner only.
