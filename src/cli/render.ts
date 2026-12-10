@@ -90,6 +90,7 @@ export function fieldsTable(fields: readonly FieldInfo[]): string {
 }
 
 export const KEY_HELP = [
+  `${pc.bold("m")} menu`,
   `${pc.bold("f")} fill again`,
   `${pc.bold("v")} view CV + cover letter`,
   `${pc.bold("s")} save page structure`,
