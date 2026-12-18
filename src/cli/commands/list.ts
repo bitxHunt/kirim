@@ -16,7 +16,7 @@ function usageError(message: string): void {
   process.exitCode = 2;
 }
 
-/** `apply-runner list`: the sheet as a table (or JSON for scripts). */
+/** `kirim list`: the sheet as a table (or JSON for scripts). */
 export async function runList(options: ListOptions): Promise<void> {
   const status = options.status ?? "open";
   if (options.portal && !recipes.some((r) => r.id === options.portal)) {

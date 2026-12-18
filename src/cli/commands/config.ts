@@ -21,13 +21,13 @@ const FIELD_LABELS: Record<Field, string> = {
   supportingDocuments: "Supporting documents (e.g. testimonials)",
 };
 
-/** `apply-runner config show`: the current settings as JSON. */
+/** `kirim config show`: the current settings as JSON. */
 export async function runConfigShow(): Promise<void> {
   const { settingsFile } = appPaths();
   console.log(JSON.stringify(await loadSettings(settingsFile), null, 2));
 }
 
-/** `apply-runner config path`: where the files live. */
+/** `kirim config path`: where the files live. */
 export function runConfigPath(): void {
   const paths = appPaths();
   console.log(`settings  ${paths.settingsFile}`);
@@ -36,9 +36,9 @@ export function runConfigPath(): void {
   console.log(`data      ${paths.dataDir}`);
 }
 
-/** `apply-runner config`: an interactive editor for the fill settings. */
+/** `kirim config`: an interactive editor for the fill settings. */
 export async function runConfigEditor(): Promise<void> {
-  p.intro(pc.bgMagenta(pc.black(" apply-runner · config ")));
+  p.intro(pc.bgMagenta(pc.black(" kirim · config ")));
   const { settingsFile } = appPaths();
   const current = await loadSettings(settingsFile);
   const tc = current.talentconnect;

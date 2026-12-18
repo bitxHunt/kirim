@@ -72,9 +72,7 @@ export function parseSettings(raw: string, source: string): Settings {
     const issues = result.error.issues
       .map((i) => `  - ${i.path.join(".") || "(root)"}: ${i.message}`)
       .join("\n");
-    throw new SettingsError(
-      `${source} has problems:\n${issues}\nFix it, or run: apply-runner config`,
-    );
+    throw new SettingsError(`${source} has problems:\n${issues}\nFix it, or run: kirim config`);
   }
   return result.data;
 }

@@ -1,5 +1,5 @@
 // Imitates the TalentConnect (Kinobi/Vuetify) job page and Easy Apply form,
-// based on `apply-runner inspect` snapshots. Modes: "eligible", "not-eligible".
+// based on `kirim inspect` snapshots. Modes: "eligible", "not-eligible".
 /* eslint-disable */
 window.renderTalentConnect = (mode) => {
   if (mode === "not-eligible") {

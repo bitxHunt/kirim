@@ -31,7 +31,7 @@ describe("parseApplicationHeader", () => {
 describe("readQueue", () => {
   let root: string;
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "apply-runner-"));
+    root = await mkdtemp(join(tmpdir(), "kirim-"));
   });
   afterEach(async () => {
     await rm(root, { recursive: true, force: true });

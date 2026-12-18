@@ -28,7 +28,7 @@ let dir: string;
 let entry: QueueEntry;
 let testimonial: string;
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), "apply-runner-"));
+  dir = await mkdtemp(join(tmpdir(), "kirim-"));
   const cv = join(dir, "Alex Tan - CV.pdf");
   const coverLetter = join(dir, "Alex Tan - Cover Letter.pdf");
   testimonial = join(dir, "Alex Tan - Testimonial.pdf");

@@ -3,7 +3,7 @@ import type { Candidates } from "../../fill/locate.js";
 
 /**
  * NUS TalentConnect (Kinobi, a Vue + Vuetify app). Selectors come from
- * snapshots of the Easy Apply form taken with `apply-runner inspect`. The
+ * snapshots of the Easy Apply form taken with `kirim inspect`. The
  * `data-testid` and `data-tour` hooks are preferred; visible text follows.
  */
 

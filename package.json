@@ -1,5 +1,5 @@
 {
-  "name": "apply-runner",
+  "name": "kirim",
   "version": "0.1.0",
   "description": "Fills job application portals from a local application queue, stopping before Submit.",
   "type": "module",
@@ -9,7 +9,7 @@
     "node": ">=22"
   },
   "bin": {
-    "apply-runner": "./dist/main.js"
+    "kirim": "./dist/main.js"
   },
   "scripts": {
     "start": "tsx src/main.ts",

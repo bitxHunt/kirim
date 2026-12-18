@@ -59,7 +59,7 @@ describe("application sheet", () => {
   };
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "apply-runner-sheet-"));
+    root = await mkdtemp(join(tmpdir(), "kirim-sheet-"));
     queue = join(root, "Queue");
     file = join(root, "data", "applications.csv");
     await mkdir(queue);

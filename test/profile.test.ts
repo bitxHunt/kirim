@@ -38,7 +38,7 @@ describe("parseProfile", () => {
 
 describe("appPaths", () => {
   it("honours the profile override and ignores relative XDG values", () => {
-    const paths = appPaths({ APPLY_RUNNER_PROFILE: "~/p.json" });
+    const paths = appPaths({ KIRIM_PROFILE: "~/p.json" });
     expect(paths.profileFile).toBe(join(homedir(), "p.json"));
   });
 });

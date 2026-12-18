@@ -26,7 +26,7 @@ function change(state: string, options: MarkOptions): Result {
   }
 }
 
-/** `apply-runner mark <state> <words>`: correct one row by hand. */
+/** `kirim mark <state> <words>`: correct one row by hand. */
 export async function runMark(
   state: string,
   query: readonly string[],

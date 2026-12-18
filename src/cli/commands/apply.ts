@@ -36,9 +36,9 @@ export interface ApplyOptions {
   readonly yes?: boolean;
 }
 
-/** `apply-runner [apply] [query]`: pick (or match) a queued job and fill it, then back to the menu. */
+/** `kirim [apply] [query]`: pick (or match) a queued job and fill it, then back to the menu. */
 export async function runApply(query: string | undefined, options: ApplyOptions): Promise<void> {
-  p.intro(pc.bgMagenta(pc.black(" apply-runner ")));
+  p.intro(pc.bgMagenta(pc.black(" kirim ")));
   const loaded = await loadAll();
   loaded.warnings.forEach((w) => {
     p.log.warn(w);
@@ -130,9 +130,7 @@ async function choose(
   }
   if (candidates.length === 0) {
     p.log.warn(
-      query
-        ? `No supported application matches "${query}". Try: apply-runner list`
-        : "Nothing to fill.",
+      query ? `No supported application matches "${query}". Try: kirim list` : "Nothing to fill.",
     );
     if (query) process.exitCode = 1;
     return undefined;

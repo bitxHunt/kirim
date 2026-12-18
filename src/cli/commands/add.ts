@@ -17,7 +17,7 @@ export interface AddOptions {
   readonly deadline?: string;
 }
 
-/** `apply-runner add`: append one row, for scripts and AI tools that collect jobs. */
+/** `kirim add`: append one row, for scripts and AI tools that collect jobs. */
 export async function runAdd(options: AddOptions): Promise<void> {
   const company = options.company.trim();
   if (!company || !options.position.trim()) {
@@ -36,7 +36,7 @@ export async function runAdd(options: AddOptions): Promise<void> {
   console.log(`Added ${row.company}, ${row.position}`);
 }
 
-/** `apply-runner sheet`: open the CSV in the default spreadsheet app. */
+/** `kirim sheet`: open the CSV in the default spreadsheet app. */
 export async function runSheet(): Promise<void> {
   const file = appPaths().applicationsFile;
   const applications = await loadApplications(file);

@@ -29,7 +29,7 @@ class UsageError extends Error {
 }
 
 const program = new Command()
-  .name("apply-runner")
+  .name("kirim")
   .description(
     "Fill job application portals from your application sheet, page by page.\n" +
       "It never presses Submit or moves to the next page: you do.",
@@ -40,18 +40,18 @@ const program = new Command()
     "after",
     `
 Examples:
-  apply-runner                    pick a queued application from a menu
-  apply-runner apply acme         fill the application matching "acme"
-  apply-runner list --portal talentconnect
-  apply-runner sheet              open the application sheet
-  apply-runner list --status applied
-  apply-runner mark applied acme  record an application sent elsewhere
-  apply-runner config             choose which optional fields to fill
+  kirim                    pick a queued application from a menu
+  kirim apply acme         fill the application matching "acme"
+  kirim list --portal talentconnect
+  kirim sheet              open the application sheet
+  kirim list --status applied
+  kirim mark applied acme  record an application sent elsewhere
+  kirim config             choose which optional fields to fill
 
 Files:
-  ~/.config/apply-runner/profile.json    who you are (see profile.example.json)
-  ~/.config/apply-runner/settings.json   how to fill (apply-runner config)
-  ~/.local/share/apply-runner/applications.csv   the application sheet`,
+  ~/.config/kirim/profile.json    who you are (see profile.example.json)
+  ~/.config/kirim/settings.json   how to fill (kirim config)
+  ~/.local/share/kirim/applications.csv   the application sheet`,
   );
 
 program
@@ -130,7 +130,7 @@ try {
 } catch (error) {
   // Known problems get a plain message; anything else keeps its stack for debugging.
   if (error instanceof UsageError) {
-    console.error(`apply-runner: ${error.message}`);
+    console.error(`kirim: ${error.message}`);
     process.exitCode = 2;
   } else if (
     error instanceof ProfileError ||

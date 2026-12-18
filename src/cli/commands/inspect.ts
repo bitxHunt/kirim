@@ -12,7 +12,7 @@ import { listenForKeys } from "../keys.js";
  * recipe can be written for it.
  */
 export async function runInspect(startUrl: string | undefined): Promise<void> {
-  p.intro(pc.bgMagenta(pc.black(" apply-runner · inspect ")));
+  p.intro(pc.bgMagenta(pc.black(" kirim · inspect ")));
   const url = parseStartUrl(startUrl);
   if (url === null) {
     p.log.error("The start link must be an https URL.");

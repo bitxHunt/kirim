@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
-const APP = "apply-runner";
+const APP = "kirim";
 
 /** Expands a leading `~` so config files can use home-relative paths. */
 export function expandHome(path: string): string {
@@ -19,7 +19,7 @@ function xdg(env: NodeJS.ProcessEnv, envVar: string, fallback: string): string {
 export interface AppPaths {
   /** The applicant profile (personal data). Lives outside the repo. */
   readonly profileFile: string;
-  /** Per-portal fill settings (`apply-runner config`). */
+  /** Per-portal fill settings (`kirim config`). */
   readonly settingsFile: string;
   /** The application sheet (CSV). */
   readonly applicationsFile: string;
@@ -30,10 +30,10 @@ export interface AppPaths {
 }
 
 export function appPaths(env: NodeJS.ProcessEnv = process.env): AppPaths {
-  const override = env.APPLY_RUNNER_PROFILE;
+  const override = env.KIRIM_PROFILE;
   const dataDir = join(xdg(env, "XDG_DATA_HOME", ".local/share"), APP);
   const configDir = join(xdg(env, "XDG_CONFIG_HOME", ".config"), APP);
-  const settingsOverride = env.APPLY_RUNNER_SETTINGS;
+  const settingsOverride = env.KIRIM_SETTINGS;
   return {
     profileFile: override ? resolve(expandHome(override)) : join(configDir, "profile.json"),
     settingsFile: settingsOverride

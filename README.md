@@ -1,4 +1,4 @@
-# apply-runner
+# kirim
 
 A terminal tool that fills job application portals from a local application sheet (a CSV file). It opens the job in a browser and fills each form page as the applicant reaches it. It never presses **Save and Continue** or **Submit**: the applicant checks each page and moves on.
 
@@ -23,17 +23,17 @@ After each page, the terminal lists what was filled, what failed and what needs 
 - Uploads only regular PDF files under 10 MB from inside the chosen queue folder. Symlinks and paths that leave the folder are refused.
 - Stores no passwords. Sign-in happens in the browser, and the browser profile folder is readable by its owner only.
 - Security checks (for example Cloudflare) are left to the applicant to complete.
-- The profile lives outside the repo (`~/.config/apply-runner/profile.json`). The tool warns when other users can read it.
+- The profile lives outside the repo (`~/.config/kirim/profile.json`). The tool warns when other users can read it.
 
 ## Setup
 
 Needs Node 22 or newer and pnpm.
 
 ```bash
-./install.sh            # dependencies, Playwright's Chromium, and `apply-runner` in ~/.local/bin
-mkdir -p ~/.config/apply-runner
-cp profile.example.json ~/.config/apply-runner/profile.json
-chmod 600 ~/.config/apply-runner/profile.json
+./install.sh            # dependencies, Playwright's Chromium, and `kirim` in ~/.local/bin
+mkdir -p ~/.config/kirim
+cp profile.example.json ~/.config/kirim/profile.json
+chmod 600 ~/.config/kirim/profile.json
 ```
 
 Then edit the profile. Dates use `YYYY-MM`, and `"to": "present"` ticks "I currently work here".
@@ -68,18 +68,18 @@ documents: Transcript.pdf, Portfolio.pdf
 
 ## Commands
 
-| Command                                    | What it does                                                                                                                                                                |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apply-runner`                             | Menu of queued applications on supported portals. Returns to the menu after each job until Quit                                                                             |
-| `apply-runner apply <words>`               | Fills the application matching the words (company, role or folder name). `-y` skips the confirm                                                                             |
-| `apply-runner list` (`ls`)                 | Table of applications still to send. `--status applied` (or `skipped`, `all`), `--portal talentconnect`, `--supported` to leave out ones sent by hand, `--json` for scripts |
-| `apply-runner mark <state> <words>`        | Corrects a row: `applied` (with `--at "2026-01-31 14:05"`), `open` or `skipped` (with `--reason closed`)                                                                    |
-| `apply-runner add`                         | Adds a row: `--company`, `--position`, `--link`, `--payment`, `--period`, `--deadline`                                                                                      |
-| `apply-runner sheet`                       | Opens the application sheet                                                                                                                                                 |
-| `apply-runner config`                      | Interactive menu: which optional fields to fill, and with what                                                                                                              |
-| `apply-runner config show` / `config path` | Print the settings, or where the files live                                                                                                                                 |
-| `apply-runner inspect [url]`               | Save a signed-in portal page's form structure (see below)                                                                                                                   |
-| `apply-runner --help` / `--version`        | Help for any command (`apply-runner help list`)                                                                                                                             |
+| Command                             | What it does                                                                                                                                                                |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kirim`                             | Menu of queued applications on supported portals. Returns to the menu after each job until Quit                                                                             |
+| `kirim apply <words>`               | Fills the application matching the words (company, role or folder name). `-y` skips the confirm                                                                             |
+| `kirim list` (`ls`)                 | Table of applications still to send. `--status applied` (or `skipped`, `all`), `--portal talentconnect`, `--supported` to leave out ones sent by hand, `--json` for scripts |
+| `kirim mark <state> <words>`        | Corrects a row: `applied` (with `--at "2026-01-31 14:05"`), `open` or `skipped` (with `--reason closed`)                                                                    |
+| `kirim add`                         | Adds a row: `--company`, `--position`, `--link`, `--payment`, `--period`, `--deadline`                                                                                      |
+| `kirim sheet`                       | Opens the application sheet                                                                                                                                                 |
+| `kirim config`                      | Interactive menu: which optional fields to fill, and with what                                                                                                              |
+| `kirim config show` / `config path` | Print the settings, or where the files live                                                                                                                                 |
+| `kirim inspect [url]`               | Save a signed-in portal page's form structure (see below)                                                                                                                   |
+| `kirim --help` / `--version`        | Help for any command (`kirim help list`)                                                                                                                                    |
 
 Before the browser opens, `apply` shows exactly what will be sent: each file, the motivation text's start, and where each came from.
 
@@ -89,7 +89,7 @@ Exit codes: `0` success, `1` error, `2` usage error (unknown option, or an inter
 
 ## Application sheet
 
-`~/.local/share/apply-runner/applications.csv` is the list of jobs. `apply-runner sheet` opens it in the default spreadsheet app. Rows can be typed by hand, added with `apply-runner add`, or collected by a script or an AI tool.
+`~/.local/share/kirim/applications.csv` is the list of jobs. `kirim sheet` opens it in the default spreadsheet app. Rows can be typed by hand, added with `kirim add`, or collected by a script or an AI tool.
 
 | Column                          | Meaning                                                                              |
 | ------------------------------- | ------------------------------------------------------------------------------------ |
@@ -107,7 +107,7 @@ If the form was open but no confirmation was recognised, the tool asks whether t
 
 ## Settings
 
-`~/.config/apply-runner/settings.json` decides the optional TalentConnect fields. `apply-runner config` edits it; a missing file means the defaults.
+`~/.config/kirim/settings.json` decides the optional TalentConnect fields. `kirim config` edits it; a missing file means the defaults.
 
 | Field                 | Default      | Options                                                                                                  |
 | --------------------- | ------------ | -------------------------------------------------------------------------------------------------------- |
@@ -127,20 +127,20 @@ pnpm check        # typecheck, lint, tests
 pnpm test         # tests only (runs headless Chromium against mock pages)
 ```
 
-| Path               | What it is                                                                   |
-| ------------------ | ---------------------------------------------------------------------------- |
-| `src/config/`      | Profile schema (zod) and file locations                                      |
-| `src/settings/`    | Per-portal fill settings (zod), atomic save                                  |
-| `src/plan/`        | Combines settings and a job's files into what gets sent                      |
-| `src/store/`       | Reads and writes the application sheet (CSV)                                 |
-| `src/queue/`       | Reads application folders and picks upload-safe PDFs                         |
-| `src/fill/`        | Field actions (text, dropdown, date, upload, safe click) and the fill report |
-| `src/recipes/`     | One folder per portal. `registry.ts` lists them                              |
-| `src/runner/`      | Watches the browser and runs each page once                                  |
-| `src/browser/`     | Opens the browser with a persistent profile                                  |
-| `src/cli/`         | Command-line interface (`commander`), one file per command in `commands/`    |
-| `bin/apply-runner` | Launcher that `install.sh` links into `~/.local/bin`                         |
-| `test/fixtures/`   | Mock portal pages for tests                                                  |
+| Path             | What it is                                                                   |
+| ---------------- | ---------------------------------------------------------------------------- |
+| `src/config/`    | Profile schema (zod) and file locations                                      |
+| `src/settings/`  | Per-portal fill settings (zod), atomic save                                  |
+| `src/plan/`      | Combines settings and a job's files into what gets sent                      |
+| `src/store/`     | Reads and writes the application sheet (CSV)                                 |
+| `src/queue/`     | Reads application folders and picks upload-safe PDFs                         |
+| `src/fill/`      | Field actions (text, dropdown, date, upload, safe click) and the fill report |
+| `src/recipes/`   | One folder per portal. `registry.ts` lists them                              |
+| `src/runner/`    | Watches the browser and runs each page once                                  |
+| `src/browser/`   | Opens the browser with a persistent profile                                  |
+| `src/cli/`       | Command-line interface (`commander`), one file per command in `commands/`    |
+| `bin/kirim`      | Launcher that `install.sh` links into `~/.local/bin`                         |
+| `test/fixtures/` | Mock portal pages for tests                                                  |
 
 ### Adding a portal
 
@@ -153,10 +153,10 @@ The `d` key helps when a portal changes: it lists each field's label and id on t
 For a portal behind a sign-in, `inspect` captures its form structure:
 
 ```bash
-apply-runner inspect https://portal.example.com/jobs/123
+kirim inspect https://portal.example.com/jobs/123
 ```
 
-Sign in, open the apply form, press `s`. A JSON snapshot (labels, field types, ids, button names; never typed values or query strings) is saved to `~/.local/share/apply-runner/snapshots/`, readable by its owner only.
+Sign in, open the apply form, press `s`. A JSON snapshot (labels, field types, ids, button names; never typed values or query strings) is saved to `~/.local/share/kirim/snapshots/`, readable by its owner only.
 
 ## License
 

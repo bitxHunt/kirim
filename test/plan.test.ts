@@ -61,7 +61,7 @@ describe("settings", () => {
 describe("buildPlan", () => {
   let queue: string;
   beforeEach(async () => {
-    queue = await mkdtemp(join(tmpdir(), "apply-runner-"));
+    queue = await mkdtemp(join(tmpdir(), "kirim-"));
   });
   afterEach(async () => {
     await rm(queue, { recursive: true, force: true });

@@ -66,7 +66,7 @@ describe("Filler", () => {
   });
 
   it("uploads to a hidden file input", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "apply-runner-"));
+    const dir = await mkdtemp(join(tmpdir(), "kirim-"));
     try {
       const pdf = join(dir, "Alex Tan - CV.pdf");
       await writeFile(pdf, "%PDF-1.7");
