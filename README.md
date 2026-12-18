@@ -4,10 +4,17 @@ A terminal tool that fills job application portals from a local application shee
 
 Supported portals:
 
-- **Workday** (`*.myworkdayjobs.com`, `*.myworkdaysite.com`)
 - **NUS TalentConnect** (`nus-talentconnect.app.kinobi.asia`)
+- **Workday** (`*.myworkdayjobs.com`, `*.myworkdaysite.com`): coming soon
 
 ## What it fills
+
+| TalentConnect page | Filled                                                                                                                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job page           | Easy Apply. Jobs the applicant's internship programme has not approved are flagged "Not eligible"                                                                                                                                                                   |
+| Application form   | Upload Your Resume, then the CV and cover letter through each "Upload New" popup, then each supporting document through "Upload Document" (pressing the popup's Save or Upload). The motivation box per the settings. The declaration tick stays with the applicant |
+
+Planned for Workday (in the code, not yet confirmed on live sites):
 
 | Workday page                                      | Filled                                                            |
 | ------------------------------------------------- | ----------------------------------------------------------------- |
@@ -16,11 +23,6 @@ Supported portals:
 | My Experience                                     | Work experience, education, websites, LinkedIn, CV upload         |
 | Application Questions, Disclosures, Self Identify | Nothing. Eligibility and legal answers stay with the applicant    |
 | Review                                            | Nothing. Shows a reminder to check and submit                     |
-
-| TalentConnect page | Filled                                                                                                                                                                                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Job page           | Easy Apply. Jobs the applicant's internship programme has not approved are flagged "Not eligible"                                                                                                                                                                   |
-| Application form   | Upload Your Resume, then the CV and cover letter through each "Upload New" popup, then each supporting document through "Upload Document" (pressing the popup's Save or Upload). The motivation box per the settings. The declaration tick stays with the applicant |
 
 After each page, the terminal lists what was filled, what failed and what needs a manual answer. Field values are never printed.
 
