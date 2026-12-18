@@ -1,6 +1,7 @@
 import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Page } from "playwright";
+import { cleanText } from "../util/text.js";
 import { snapshotPage } from "./snapshot.js";
 
 export interface SavedSnapshot {
@@ -17,5 +18,5 @@ export async function saveSnapshot(page: Page, dir: string): Promise<SavedSnapsh
   await writeFile(file, JSON.stringify(snapshot, null, 2), { mode: 0o600 });
   await chmod(file, 0o600);
   const fields = snapshot.frames.reduce((n, f) => n + f.controls.length, 0);
-  return { file, title: snapshot.title, fields };
+  return { file, title: cleanText(snapshot.title), fields };
 }

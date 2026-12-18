@@ -1,6 +1,7 @@
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { formatCsv, parseCsv } from "../util/csv.js";
+import { formatCsv, isFormula, parseCsv, protectCell, unprotectCell } from "../util/csv.js";
+import { cleanText } from "../util/text.js";
 
 /**
  * The application sheet: a CSV with one row per application. The applicant
@@ -65,18 +66,20 @@ export const keyOf = (a: Application): string =>
 const YES = new Set(["true", "yes", "y", "x", "1", "✔", "✓"]);
 const NO = new Set(["", "false", "no", "n", "0"]);
 
-export function parseApplications(text: string, source: string): Application[] {
-  let rows: string[][];
+function parseRows(text: string, source: string): string[][] {
   try {
-    rows = parseCsv(text);
+    return parseCsv(text);
   } catch (error) {
     throw new StoreError(
       `${source} is not valid CSV: ${error instanceof Error ? error.message : String(error)}.`,
     );
   }
-  const [rawHead, ...body] = rows;
+}
+
+export function parseApplications(text: string, source: string): Application[] {
+  const [rawHead, ...body] = parseRows(text, source);
   if (!rawHead) return [];
-  const head = rawHead.map((h) => h.trim());
+  const head = rawHead.map((h) => unprotectCell(h.trim()));
   const missing = ["company", "position", "applied"].filter((c) => !head.includes(c));
   if (missing.length) throw new StoreError(`${source} is missing columns: ${missing.join(", ")}.`);
   const extras = head.filter((h) => h && !(COLUMNS as readonly string[]).includes(h));
@@ -85,7 +88,8 @@ export function parseApplications(text: string, source: string): Application[] {
   return body
     .filter((row) => row.some((cell) => cell.trim() !== ""))
     .map((row) => {
-      const get = (column: string) => (row[head.indexOf(column)] ?? "").trim();
+      const raw = (column: string) => unprotectCell((row[head.indexOf(column)] ?? "").trim());
+      const get = (column: Column) => cleanText(raw(column));
       const label = [get("company"), get("position")].filter(Boolean).join(", ");
       if (!get("company")) throw new StoreError(`${source}: a row has no company (${label}).`);
       const applied = get("applied").toLowerCase();
@@ -105,7 +109,7 @@ export function parseApplications(text: string, source: string): Application[] {
         applied_at: get("applied_at"),
         skip: get("skip"),
         folder: get("folder"),
-        extra: Object.fromEntries(extras.map((h) => [h, get(h)])),
+        extra: Object.fromEntries(extras.map((h) => [h, raw(h)])),
       };
       const key = keyOf(application);
       if (seen.has(key)) throw new StoreError(`${source}: ${label} is listed twice.`);
@@ -116,13 +120,14 @@ export function parseApplications(text: string, source: string): Application[] {
 
 export function formatApplications(applications: readonly Application[]): string {
   const extras = [...new Set(applications.flatMap((a) => Object.keys(a.extra)))];
-  return formatCsv([
+  const rows = [
     [...COLUMNS, ...extras],
     ...applications.map((a) => [
       ...COLUMNS.map((c) => (c === "applied" ? (a.applied ? "TRUE" : "FALSE") : a[c])),
       ...extras.map((h) => a.extra[h] ?? ""),
     ]),
-  ]);
+  ];
+  return formatCsv(rows.map((row) => row.map(protectCell)));
 }
 
 /**
@@ -154,13 +159,28 @@ export function mergeFolders(
   return merged;
 }
 
-export async function loadApplications(file: string): Promise<Application[]> {
+export interface Sheet {
+  readonly applications: Application[];
+  /** The file holds cells a spreadsheet app would run as formulas. Saving fixes them. */
+  readonly hasFormulas: boolean;
+}
+
+export async function loadSheet(file: string): Promise<Sheet> {
+  let text: string;
   try {
-    return parseApplications(await readFile(file, "utf8"), file);
+    text = await readFile(file, "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw error;
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return { applications: [], hasFormulas: false };
   }
+  return {
+    applications: parseApplications(text, file),
+    hasFormulas: parseRows(text, file).some((row) => row.some(isFormula)),
+  };
+}
+
+export async function loadApplications(file: string): Promise<Application[]> {
+  return (await loadSheet(file)).applications;
 }
 
 /** Writes atomically (temp file, then rename), readable by the owner only. */

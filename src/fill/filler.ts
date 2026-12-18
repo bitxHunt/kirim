@@ -1,6 +1,7 @@
 import { basename } from "node:path";
 import type { Locator, Page } from "playwright";
 import { splitYearMonth } from "../util/dates.js";
+import { cleanText } from "../util/text.js";
 import { type Candidates, firstVisible, waitForAny } from "./locate.js";
 import type { FieldStatus, FillReport } from "./report.js";
 
@@ -224,7 +225,7 @@ async function assertNotSubmit(el: Locator): Promise<void> {
     SUBMIT_WORDS.test(label) ||
     /\b(pageFooterNextButton|bottom-navigation-next-button)\b/.test(label)
   ) {
-    throw new SafetyError(`Refused to click "${label.trim()}": submitting is left to you.`);
+    throw new SafetyError(`Refused to click "${cleanText(label)}": submitting is left to you.`);
   }
 }
 

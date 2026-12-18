@@ -8,6 +8,18 @@ export function formatCsv(rows: readonly (readonly string[])[]): string {
   return rows.map((row) => `${row.map(quote).join(",")}\n`).join("");
 }
 
+/** Spreadsheet apps run a cell that starts with one of these as a formula. */
+const FORMULA = /^\s*[=+\-@]/;
+const PROTECTED_FORMULA = /^'(?=\s*[=+\-@])/;
+
+export const isFormula = (cell: string): boolean => FORMULA.test(cell);
+
+/** Marks a formula-like cell as plain text with a leading `'`. */
+export const protectCell = (cell: string): string => (isFormula(cell) ? `'${cell}` : cell);
+
+/** Undoes `protectCell`. */
+export const unprotectCell = (cell: string): string => cell.replace(PROTECTED_FORMULA, "");
+
 /** Parses CSV text into rows. Blank lines are dropped. Throws on an unclosed quote. */
 export function parseCsv(input: string): string[][] {
   const text = input.replace(/^\uFEFF/, ""); // spreadsheet apps may add a byte order mark

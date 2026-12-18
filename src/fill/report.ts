@@ -1,3 +1,5 @@
+import { cleanText } from "../util/text.js";
+
 /** What happened to one form field. Values are never stored, only names. */
 export type FieldStatus =
   | "filled" // we set it
@@ -18,7 +20,10 @@ export class FillReport {
   constructor(readonly step: string) {}
 
   add(field: string, status: FieldStatus, detail?: string): void {
-    this.#results.push(detail === undefined ? { field, status } : { field, status, detail });
+    // Details can quote the page, so they are cleaned before anything prints them.
+    this.#results.push(
+      detail === undefined ? { field, status } : { field, status, detail: cleanText(detail) },
+    );
   }
 
   get results(): readonly FieldResult[] {

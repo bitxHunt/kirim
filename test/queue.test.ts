@@ -22,6 +22,10 @@ describe("parseApplicationHeader", () => {
     expect(header.apply?.url?.hostname).toBe("acme.wd3.myworkdayjobs.com");
   });
 
+  it("removes control characters from values", () => {
+    expect(parseApplicationHeader("company: \u001b[31mAcme\u001b[0m\n").company).toBe("Acme");
+  });
+
   it("handles apply lines without a link", () => {
     expect(parseApplyLine("email")).toEqual({ method: "email" });
     expect(parseApplyLine("portal not-a-url")).toEqual({ method: "portal" });

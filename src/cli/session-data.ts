@@ -7,7 +7,7 @@ import {
   type Application,
   formatApplications,
   keyOf,
-  loadApplications,
+  loadSheet,
   mergeFolders,
   newApplication,
   saveApplications,
@@ -83,15 +83,17 @@ export interface Applications {
 
 /** Reads the sheet, adding any prepared queue folder it does not list yet. */
 export async function readApplications(queueDir: string, file: string): Promise<Applications> {
-  const [entries, stored] = await Promise.all([
+  const [entries, sheet] = await Promise.all([
     readQueue(queueDir).catch((error: unknown) => {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return []; // folders are optional
       throw error;
     }),
-    loadApplications(file),
+    loadSheet(file),
   ]);
+  const stored = sheet.applications;
   const applications = mergeFolders(stored, entries.map(fromFolder));
-  if (formatApplications(applications) !== formatApplications(stored)) {
+  const changed = formatApplications(applications) !== formatApplications(stored);
+  if (changed || sheet.hasFormulas) {
     await saveApplications(file, applications);
   }
   return { entries, applications };

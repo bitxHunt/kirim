@@ -82,6 +82,17 @@ describe("Filler", () => {
     }
   });
 
+  it("removes control characters from website text in reports and refusals", async () => {
+    const { page, report, fill } = await setup();
+    report.add("CV", "failed", "\u001b[31mno box\u001b[0m\u0007");
+    expect(report.results[0]?.detail).toBe("no box");
+    await page.setContent("<button>Submit</button>");
+    await page.locator("button").evaluate((b) => (b.textContent = "Submit \u001b]0;x\u0007now"));
+    const refusal = fill.click("Submit", [page.locator("button")]);
+    await expect(refusal).rejects.toThrow(/Refused to click/);
+    await expect(refusal).rejects.not.toThrow(/\p{Cc}/u);
+  });
+
   it("does not wait on disabled buttons", async () => {
     const { page, fill } = await setup();
     await page.evaluate(() => {

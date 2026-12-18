@@ -1,6 +1,7 @@
 import type { BrowserContext, Page } from "playwright";
 import { SafetyError } from "../fill/filler.js";
 import type { FillReport } from "../fill/report.js";
+import { cleanText } from "../util/text.js";
 import type { FillContext, Recipe, Step } from "../recipes/types.js";
 
 export interface AssistantEvents {
@@ -71,7 +72,7 @@ export class Assistant {
   async describeFields(): Promise<FieldInfo[]> {
     const page = this.currentPage();
     if (!page) return [];
-    return page.locator('[data-automation-id^="formField-"]').evaluateAll((nodes) =>
+    const fields = await page.locator('[data-automation-id^="formField-"]').evaluateAll((nodes) =>
       nodes.map((node) => {
         const control = node.querySelector("input, textarea, button, select");
         const kind = control
@@ -84,6 +85,11 @@ export class Assistant {
         };
       }),
     );
+    return fields.map(({ field, label, control }) => ({
+      field: cleanText(field),
+      label: cleanText(label),
+      control: cleanText(control),
+    }));
   }
 
   /** The newest open tab the recipe handles. */
@@ -134,5 +140,5 @@ export class Assistant {
 
 function firstLine(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  return message.split("\n")[0] ?? message;
+  return cleanText(message.split("\n")[0] ?? message);
 }

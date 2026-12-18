@@ -1,3 +1,5 @@
+import { cleanText } from "../util/text.js";
+
 /**
  * Parses the header of an `Application.md` file: `key: value` lines at the
  * top, ending at the first blank line. Everything after it is free notes.
@@ -48,7 +50,7 @@ export function parseApplicationHeader(markdown: string): ApplicationHeader {
     if (rawKey === undefined || value === undefined) continue;
     const key = rawKey.toLowerCase();
     // First value wins: later duplicates are usually notes, not data.
-    if (!fields.has(key)) fields.set(key, value.trim());
+    if (!fields.has(key)) fields.set(key, cleanText(value));
   }
   const apply = fields.get("apply");
   const documents = fields

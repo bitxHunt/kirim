@@ -134,6 +134,31 @@ describe("application sheet", () => {
     expect(await readFile(file, "utf8")).toBe(text);
   });
 
+  it("saves formula-like cells as text and reads them back unchanged", async () => {
+    const formula = '=HYPERLINK("https://example.com","Acme")';
+    const cells = formatCsv([
+      ["company", "position", "payment", "link", "applied", "notes"],
+      [formula, "Intern", "-", link(1), "FALSE", "@Mia"],
+    ]);
+    await writeFile(file, cells);
+    const { applications } = await readApplications(queue, file);
+    expect(applications).toMatchObject([
+      { company: formula, payment: "-", extra: { notes: "@Mia" } },
+    ]);
+
+    const saved = await readFile(file, "utf8");
+    expect(parseCsv(saved)[1]).toEqual(expect.arrayContaining([`'${formula}`, "'-", "'@Mia"]));
+    expect((await readApplications(queue, file)).applications).toEqual(applications);
+    expect(await readFile(file, "utf8")).toBe(saved);
+  });
+
+  it("removes control characters from job text", () => {
+    const sheet = 'company,position,applied\n\u001b[2JAc\u202eme,"Data\nIntern\u0007",\n';
+    expect(parseApplications(sheet, "a.csv")).toMatchObject([
+      { company: "Acme", position: "Data Intern" },
+    ]);
+  });
+
   it("reports missing columns and repeated rows", () => {
     expect(() => parseApplications("company\n", "a.csv")).toThrow(/missing columns: position/);
     const twice = "company,position,applied\nAcme,Intern,\nacme,intern,x\n";
