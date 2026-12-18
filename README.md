@@ -20,7 +20,9 @@ After each page, the terminal lists what was filled, what failed and what needs 
 
 - Never clicks Submit or the next-page button. A guard refuses any click on a button whose text or id looks like one.
 - Fills only pages on the recipe's own hosts, over https. A redirect elsewhere gets nothing.
-- Uploads only regular PDF files under 10 MB from inside the chosen queue folder. Symlinks and paths that leave the folder are refused.
+- Uploads only regular PDF files under 10 MB: the ones in the job's queue folder, plus the default CV and supporting documents named in the settings. Symlinks are refused, and so are queue files that lead outside their folder.
+- Keeps Chromium's sandbox on.
+- Treats collected job text as untrusted. Control characters are removed, and cells that a spreadsheet app would run as formulas are saved as plain text with a leading `'`.
 - Stores no passwords. Sign-in happens in the browser, and the browser profile folder is readable by its owner only.
 - Security checks (for example Cloudflare) are left to the applicant to complete.
 - The profile lives outside the repo (`~/.config/kirim/profile.json`). The tool warns when other users can read it.
@@ -101,7 +103,9 @@ Exit codes: `0` success, `1` error, `2` usage error (unknown option, or an inter
 | `skip`                          | Why a job was dropped, for example `closed`. Empty for a live one                    |
 | `folder`                        | Queue folder with this job's CV and cover letter, filled in automatically            |
 
-Other columns are kept as they are. The tool fills only empty cells, apart from `applied`, `applied_at` and `skip`. A job without its own folder is sent with `defaultCv` from the settings.
+A cell starting with `=`, `+`, `-` or `@` gets a leading `'`, so spreadsheet apps show it as text. After a script or an AI tool writes to the file directly, open it with `kirim sheet`, which adds the `'` first.
+
+Other columns are otherwise kept as they are. The tool fills only empty cells, apart from `applied`, `applied_at` and `skip`. A job without its own folder is sent with `defaultCv` from the settings.
 
 If the form was open but no confirmation was recognised, the tool asks whether the application was sent. Save and close the spreadsheet before running the tool, so neither overwrites the other. A file that cannot be read safely is reported and left untouched.
 
