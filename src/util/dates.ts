@@ -11,3 +11,13 @@ export function splitYearMonth(value: string): MonthYear {
   if (!match?.[1] || !match[2]) throw new Error(`Expected YYYY-MM, got ${JSON.stringify(value)}`);
   return { year: match[1], month: match[2] };
 }
+
+/** A moment in Singapore time as `YYYY-MM-DD HH:MM`, whatever the computer's time zone. */
+export function singaporeTime(now: Date = new Date()): string {
+  // The Swedish locale writes ISO-style dates.
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Singapore",
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(now);
+}

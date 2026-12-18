@@ -19,6 +19,8 @@ export interface ApplicationHeader {
   readonly company?: string;
   readonly role?: string;
   readonly deadline?: string;
+  readonly payment?: string;
+  readonly period?: string;
   readonly apply?: ApplyTarget;
   /** Extra PDFs in the job's folder to send with it (`documents: a.pdf, b.pdf`). */
   readonly documentNames?: readonly string[];
@@ -58,6 +60,8 @@ export function parseApplicationHeader(markdown: string): ApplicationHeader {
     ...optional("company", fields.get("company")),
     ...optional("role", fields.get("role")),
     ...optional("deadline", fields.get("deadline")),
+    ...optional("payment", fields.get("payment")),
+    ...optional("period", fields.get("period")),
     ...optional("apply", apply === undefined ? undefined : parseApplyLine(apply)),
     ...(documents?.length ? { documentNames: documents } : {}),
   };

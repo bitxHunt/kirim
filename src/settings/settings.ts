@@ -43,7 +43,11 @@ const talentConnectSchema = z
   .strict();
 
 export const settingsSchema = z
-  .object({ talentconnect: talentConnectSchema.default(talentConnectSchema.parse({})) })
+  .object({
+    /** CV sent when a job has no CV of its own. May start with `~`. */
+    defaultCv: text.optional(),
+    talentconnect: talentConnectSchema.default(talentConnectSchema.parse({})),
+  })
   .strict();
 
 export type Settings = z.infer<typeof settingsSchema>;

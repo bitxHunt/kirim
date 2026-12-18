@@ -90,12 +90,12 @@ describe("talentconnect recipe", () => {
       profile,
       entry,
       plan: {
-        ...plan("I would like to help NTUC."),
+        ...plan("I would like to help Acme."),
         coverLetter: { use: false, reason: "turned off in settings" },
       },
     });
     expect(await page.getByPlaceholder(/motivation/).inputValue()).toBe(
-      "I would like to help NTUC.",
+      "I would like to help Acme.",
     );
     expect(await page.locator("#upload-cover-letter").inputValue()).toBe("");
     expect(report.results.find((r) => r.field === "Cover letter")?.detail).toBe(

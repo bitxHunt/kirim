@@ -38,12 +38,13 @@ export async function buildPlan(
   const docs = entry.documents;
   const warnings: string[] = [];
   const file = (path: string | undefined, label: string) =>
-    path ? use(path, "queue folder") : skip(`no ${label} PDF in the queue folder`);
+    path ? use(path, "queue folder") : skip(`no ${label} PDF for this job`);
+  const cv = docs.cv ? file(docs.cv, "CV") : await planDefaultCv(settings, warnings);
 
   if (recipeId !== "talentconnect") {
     // Other portals take only the CV for now.
     return {
-      cv: file(docs.cv, "CV"),
+      cv,
       coverLetter: skip("not used on this portal"),
       motivation: skip("not used on this portal"),
       supportingDocuments: [],
@@ -63,7 +64,7 @@ export async function buildPlan(
   supporting.push(...docs.extra);
 
   return {
-    cv: tc.resume ? file(docs.cv, "CV") : skip("turned off in settings"),
+    cv: tc.resume ? cv : skip("turned off in settings"),
     coverLetter: tc.coverLetter
       ? file(docs.coverLetter, "cover letter")
       : skip("turned off in settings"),
@@ -71,6 +72,14 @@ export async function buildPlan(
     supportingDocuments: [...new Set(supporting)],
     warnings,
   };
+}
+
+async function planDefaultCv(settings: Settings, warnings: string[]): Promise<Planned<string>> {
+  if (!settings.defaultCv) return skip("no CV PDF for this job, and no defaultCv in settings");
+  const path = await uploadablePdf(resolve(expandHome(settings.defaultCv)));
+  if (path) return use(path, "defaultCv in settings");
+  warnings.push(`Default CV skipped (not a PDF under 10 MB): ${settings.defaultCv}`);
+  return skip("default CV not usable");
 }
 
 async function planMotivation(

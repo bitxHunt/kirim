@@ -8,10 +8,20 @@ import { type ApplicationPlan, buildPlan } from "../../plan/plan.js";
 import type { Step } from "../../recipes/types.js";
 import { Assistant } from "../../runner/assistant.js";
 import { listenForKeys } from "../keys.js";
-import { type Finished, QUIT, finishedNote, menuOptions } from "../menu.js";
+import { QUIT, menuOptions } from "../menu.js";
 import { openWithDefaultApp } from "../open-file.js";
 import { KEY_HELP, entryLabel, fieldsTable, planSummary, reportSummary } from "../render.js";
-import { type Loaded, type Runnable, loadAll, matchQuery, readRunnable } from "../session-data.js";
+import {
+  type Loaded,
+  type Runnable,
+  loadAll,
+  matchQuery,
+  openApplications,
+  readApplications,
+} from "../session-data.js";
+import { type Result, ResultWatch } from "../../runner/result-watch.js";
+import { updateApplication } from "../../store/applications.js";
+import { singaporeTime } from "../../util/dates.js";
 
 const STEP_ICON: Record<Step["kind"], string> = {
   fill: pc.magenta("◆"),
@@ -34,12 +44,13 @@ export async function runApply(query: string | undefined, options: ApplyOptions)
     p.log.warn(w);
   });
 
-  const finished = new Map<string, string>();
+  let firstRound = true;
   let browser: BrowserContext | undefined;
   let match = query;
   try {
     for (;;) {
-      const chosen = await choose(loaded, match, finished);
+      const chosen = await choose(loaded, match, firstRound);
+      firstRound = false;
       match = undefined; // the query picks the first job only; later rounds show the menu
       if (!chosen) break;
 
@@ -65,13 +76,34 @@ export async function runApply(query: string | undefined, options: ApplyOptions)
       spin.stop("Job open");
 
       const outcome = await assist(browser, chosen, loaded, plan);
-      if (outcome.note) finished.set(chosen.entry.name, outcome.note);
+      if (outcome.askIfSent) await askIfSent(loaded.paths.applicationsFile, chosen);
       if (outcome.next === "quit") break;
     }
   } finally {
     await browser?.close().catch(() => undefined);
   }
-  p.outro(`If you submitted any, run ${pc.cyan("/apply sync")} in Claude Code to file them.`);
+  p.outro(`Sheet: ${pc.dim(loaded.paths.applicationsFile)}`);
+}
+
+/** Fallback for when the form was open but the portal's confirmation was not recognised. */
+async function askIfSent(file: string, { key, entry }: Runnable): Promise<void> {
+  const sent = await p.confirm({
+    message: `Did you submit ${entryLabel(entry)}?`,
+    initialValue: false,
+  });
+  if (p.isCancel(sent) || !sent) return;
+  await saveResult(file, key, { applied: true, applied_at: singaporeTime() });
+}
+
+/** Updates the sheet. A failed save is shown, not thrown, so the browser stays open. */
+async function saveResult(file: string, key: string, result: Result): Promise<void> {
+  try {
+    await updateApplication(file, key, result);
+    const when = result.applied_at ? ` at ${result.applied_at} (Singapore time)` : "";
+    p.log.success(result.applied ? `Ticked as applied${when}` : `Skipped: ${result.skip ?? ""}`);
+  } catch (error) {
+    p.log.error(`Could not update the sheet: ${error instanceof Error ? error.message : "?"}`);
+  }
 }
 
 /** One tab per job: reuse the first tab, close the rest, so the old job never gets filled. */
@@ -84,13 +116,15 @@ async function jobTab(browser: BrowserContext): Promise<Page> {
 async function choose(
   loaded: Loaded,
   query: string | undefined,
-  finished: Finished,
+  firstRound: boolean,
 ): Promise<Runnable | undefined> {
-  const { entries, runnable } = await readRunnable(loaded.profile.queueDir);
+  const { open, runnable } = openApplications(
+    await readApplications(loaded.profile.queueDir, loaded.paths.applicationsFile),
+  );
   const candidates = query ? matchQuery(runnable, query) : runnable;
-  if (finished.size === 0) {
+  if (firstRound) {
     p.log.info(
-      `${entries.length} queued · ${runnable.length} on a supported portal` +
+      `${open.length} to send · ${runnable.length} on a supported portal` +
         (query ? ` · ${candidates.length} match "${query}"` : ""),
     );
   }
@@ -107,7 +141,7 @@ async function choose(
 
   const choice = await p.select({
     message: "Which application?",
-    options: menuOptions(candidates, finished),
+    options: menuOptions(candidates),
   });
   if (p.isCancel(choice) || choice === QUIT) return undefined;
   return choice;
@@ -116,8 +150,8 @@ async function choose(
 interface Outcome {
   /** `menu`: pick another job. `quit`: end the run. */
   readonly next: "menu" | "quit";
-  /** Set when the portal said the job is already handled. */
-  readonly note: string | undefined;
+  /** The form was open, but nothing showed whether it was sent. */
+  readonly askIfSent: boolean;
 }
 
 /**
@@ -126,11 +160,10 @@ interface Outcome {
  */
 async function assist(
   browser: BrowserContext,
-  { entry, recipe }: Runnable,
+  { key, entry, recipe }: Runnable,
   { profile, paths }: Loaded,
   plan: ApplicationPlan,
 ): Promise<Outcome> {
-  let note: string | undefined;
   p.log.message(
     [
       "Move through the application in the browser. Each page is filled as it opens.",
@@ -140,18 +173,26 @@ async function assist(
     ].join("\n"),
   );
 
-  const assistant = new Assistant(
+  let saving: Promise<void> | undefined;
+  const watch = new ResultWatch(
+    async () => {
+      const page = assistant.currentPage();
+      return page && (await recipe.detectStep(page))?.key;
+    },
+    (result) => {
+      saving = saveResult(paths.applicationsFile, key, result);
+    },
+  );
+
+  const assistant: Assistant = new Assistant(
     browser,
     recipe,
     { profile, entry, plan },
     {
       onStep: (step) => {
+        void watch.step(step.key);
         if (step.kind === "fill" || step.kind === "start") return;
-        note = finishedNote(step.key) ?? note;
-        const hint = [step.hint, finishedNote(step.key) && `Press m for the menu.`]
-          .filter(Boolean)
-          .join(" ");
-        p.log.message(`${step.title}${hint ? pc.dim(`  ${hint}`) : ""}`, {
+        p.log.message(`${step.title}${step.hint ? pc.dim(`  ${step.hint}`) : ""}`, {
           symbol: STEP_ICON[step.kind],
         });
       },
@@ -191,7 +232,11 @@ async function assist(
       assistant.stop();
       stopKeys();
       browser.off("close", onClose);
-      resolve({ next, note });
+      watch.stop();
+      const outcome = { next, askIfSent: watch.formSeen && !watch.result };
+      void (saving ?? Promise.resolve()).then(() => {
+        resolve(outcome);
+      });
     };
     const onClose = () => {
       finish("menu");

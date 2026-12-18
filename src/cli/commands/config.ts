@@ -32,6 +32,7 @@ export function runConfigPath(): void {
   const paths = appPaths();
   console.log(`settings  ${paths.settingsFile}`);
   console.log(`profile   ${paths.profileFile}`);
+  console.log(`sheet     ${paths.applicationsFile}`);
   console.log(`data      ${paths.dataDir}`);
 }
 

@@ -21,6 +21,8 @@ export interface AppPaths {
   readonly profileFile: string;
   /** Per-portal fill settings (`apply-runner config`). */
   readonly settingsFile: string;
+  /** The application sheet (CSV). */
+  readonly applicationsFile: string;
   /** Private app data (browser profile, snapshots). */
   readonly dataDir: string;
   /** Persistent browser profile, so portal logins survive between runs. */
@@ -37,6 +39,7 @@ export function appPaths(env: NodeJS.ProcessEnv = process.env): AppPaths {
     settingsFile: settingsOverride
       ? resolve(expandHome(settingsOverride))
       : join(configDir, "settings.json"),
+    applicationsFile: join(dataDir, "applications.csv"),
     dataDir,
     browserDir: join(dataDir, "browser"),
   };
