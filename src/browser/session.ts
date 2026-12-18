@@ -17,6 +17,8 @@ export async function openBrowser(profileDir: string): Promise<BrowserContext> {
   try {
     const context = await chromium.launchPersistentContext(profileDir, {
       headless: false,
+      // Playwright turns Chromium's sandbox off unless asked.
+      chromiumSandbox: true,
       viewport: null,
       acceptDownloads: false,
       args: ["--start-maximized"],
