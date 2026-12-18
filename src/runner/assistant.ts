@@ -56,7 +56,7 @@ export class Assistant {
   async refill(): Promise<void> {
     const page = this.currentPage();
     if (!page) {
-      this.events.onError("No Workday page is open.");
+      this.events.onError("No application page is open.");
       return;
     }
     const step = await this.recipe.detectStep(page);

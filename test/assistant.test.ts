@@ -1,11 +1,10 @@
 import { type BrowserContext, chromium } from "playwright";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseProfile } from "../src/config/profile.js";
-import type { FillReport } from "../src/fill/report.js";
-import type { Step } from "../src/recipes/types.js";
-import { workdayRecipe } from "../src/recipes/workday/recipe.js";
+import { Filler } from "../src/fill/filler.js";
+import { FillReport } from "../src/fill/report.js";
+import type { Recipe, Step } from "../src/recipes/types.js";
 import { Assistant } from "../src/runner/assistant.js";
-import { fixture } from "./helpers/browser.js";
 import { planFor } from "./helpers/plan.js";
 
 const profile = parseProfile(
@@ -22,12 +21,31 @@ const profile = parseProfile(
 );
 const entry = { name: "Acme - Intern", dir: "/tmp/q/acme", documents: { extra: [] } };
 
-async function servedPage(context: BrowserContext, url: string, step: string) {
-  const script = await fixture("workday.js");
+/** A one-page portal, so these tests cover the assistant and not a real recipe. */
+const demoRecipe: Recipe = {
+  id: "demo",
+  name: "Demo",
+  matches: (url) => url.protocol === "https:" && url.hostname === "jobs.example.com",
+  async detectStep(page) {
+    const open = await page.getByLabel("First Name").isVisible();
+    return open ? { key: "fill:info", kind: "fill", title: "My Information" } : undefined;
+  },
+  async runStep(step, { page, profile: { applicant } }) {
+    const report = new FillReport(step.title);
+    await new Filler(page, report).text(
+      "First Name",
+      [page.getByLabel("First Name")],
+      applicant.firstName,
+    );
+    return report;
+  },
+};
+
+async function servedPage(context: BrowserContext, url: string) {
   await context.route(url, (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: `<!doctype html><body><script>${script}</script><script>renderWorkday(${JSON.stringify(step)})</script></body>`,
+      body: "<!doctype html><body><label>First Name <input></label></body>",
     }),
   );
   const page = await context.newPage();
@@ -41,7 +59,7 @@ function track(context: BrowserContext) {
   const errors: string[] = [];
   const assistant = new Assistant(
     context,
-    workdayRecipe,
+    demoRecipe,
     { profile, entry, plan: planFor({}) },
     {
       onStep: (s) => steps.push(s),
@@ -69,12 +87,8 @@ describe("Assistant", () => {
     await context.close();
   });
 
-  it("fills a Workday page once as it opens", async () => {
-    const page = await servedPage(
-      context,
-      "https://acme.wd3.myworkdayjobs.com/apply",
-      "My Information",
-    );
+  it("fills a page once as it opens", async () => {
+    const page = await servedPage(context, "https://jobs.example.com/apply");
     const { assistant, reports, errors } = track(context);
     assistant.start();
     expect(await until(() => reports.length === 1)).toBe(true);
@@ -82,17 +96,17 @@ describe("Assistant", () => {
     assistant.stop();
     expect(reports).toHaveLength(1);
     expect(errors).toEqual([]);
-    expect(await page.getByLabel(/^First Name/).inputValue()).toBe("Alex");
+    expect(await page.getByLabel("First Name").inputValue()).toBe("Alex");
   });
 
   it("never fills pages on other hosts", async () => {
-    const page = await servedPage(context, "https://example.com/apply", "My Information");
+    const page = await servedPage(context, "https://example.com/apply");
     const { assistant, steps, reports } = track(context);
     assistant.start();
     await new Promise((r) => setTimeout(r, 1_500));
     assistant.stop();
     expect(steps).toEqual([]);
     expect(reports).toEqual([]);
-    expect(await page.getByLabel(/^First Name/).inputValue()).toBe("");
+    expect(await page.getByLabel("First Name").inputValue()).toBe("");
   });
 });

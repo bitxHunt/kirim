@@ -5,7 +5,7 @@ A terminal tool that fills job application portals from a local application shee
 Supported portals:
 
 - **NUS TalentConnect** (`nus-talentconnect.app.kinobi.asia`)
-- **Workday** (`*.myworkdayjobs.com`, `*.myworkdaysite.com`): coming soon
+- **Workday**: coming soon
 
 ## What it fills
 
@@ -13,16 +13,6 @@ Supported portals:
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Job page           | Easy Apply. Jobs the applicant's internship programme has not approved are flagged "Not eligible"                                                                                                                                                                   |
 | Application form   | Upload Your Resume, then the CV and cover letter through each "Upload New" popup, then each supporting document through "Upload Document" (pressing the popup's Save or Upload). The motivation box per the settings. The declaration tick stays with the applicant |
-
-Planned for Workday (in the code, not yet confirmed on live sites):
-
-| Workday page                                      | Filled                                                            |
-| ------------------------------------------------- | ----------------------------------------------------------------- |
-| Job page                                          | Apply, then Apply Manually                                        |
-| My Information                                    | How did you hear, worked here before, name, address, email, phone |
-| My Experience                                     | Work experience, education, websites, LinkedIn, CV upload         |
-| Application Questions, Disclosures, Self Identify | Nothing. Eligibility and legal answers stay with the applicant    |
-| Review                                            | Nothing. Shows a reminder to check and submit                     |
 
 After each page, the terminal lists what was filled, what failed and what needs a manual answer. Field values are never printed.
 
@@ -67,7 +57,7 @@ Queue/
 ```
 company: Acme
 role: Software Engineer Intern
-apply: portal https://acme.wd3.myworkdayjobs.com/en-US/Careers/job/Singapore/Intern_R123
+apply: portal https://nus-talentconnect.app.kinobi.asia/jobs/123-software-engineer-intern
 deadline: Rolling
 payment: SGD 1,200 / month
 period: May to Aug 2027
@@ -155,7 +145,7 @@ pnpm test         # tests only (runs headless Chromium against mock pages)
 ### Adding a portal
 
 1. Create `src/recipes/<portal>/` with a `Recipe` (see `src/recipes/types.ts`): `matches` checks the host, `detectStep` names the current page, `runStep` fills it with a `Filler`.
-2. Find fields by visible label first, with ids as fallbacks, as `src/recipes/workday/selectors.ts` does.
+2. Find fields by visible label first, with ids as fallbacks, as `src/recipes/talentconnect/selectors.ts` does.
 3. Add it to `src/recipes/registry.ts` and add a mock page under `test/fixtures/`.
 
 The `d` key helps when a portal changes: it lists each field's label and id on the open page.

@@ -68,7 +68,7 @@ program
   .command("list")
   .alias("ls")
   .description("show the applications still to send")
-  .option("-p, --portal <id>", "only this portal (workday, talentconnect)")
+  .option("-p, --portal <id>", "only this portal (talentconnect)")
   .option("--status <status>", `${STATES.join(", ")} or all (default: open)`)
   .option("-s, --supported", "only applications on a supported portal")
   .option("--json", "print JSON for scripts")

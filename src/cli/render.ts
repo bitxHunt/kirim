@@ -79,7 +79,7 @@ export function reportSummary(report: FillReport): string {
 }
 
 export function fieldsTable(fields: readonly FieldInfo[]): string {
-  if (!fields.length) return pc.dim("No Workday form fields on this page.");
+  if (!fields.length) return pc.dim("No known form fields on this page.");
   const width = Math.min(40, Math.max(...fields.map((f) => f.label.length)));
   return fields
     .map(

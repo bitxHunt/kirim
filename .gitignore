@@ -7,3 +7,8 @@ coverage/
 profile.json
 .env
 .env.*
+
+# Workday support is not released yet
+src/recipes/workday/
+test/workday.test.ts
+test/fixtures/workday.js
